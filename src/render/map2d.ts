@@ -1,0 +1,17 @@
+import type { Grid } from '../core/grid'
+
+export function drawGrayscale(ctx: CanvasRenderingContext2D, grid: Grid): void {
+  const image = ctx.createImageData(grid.width, grid.height)
+
+  for (let y = 0; y < grid.height; y++) {
+    for (let x = 0; x < grid.width; x++) {
+      const gray = grid.get(x, y) * 255
+      const i = grid.index(x, y) * 4 
+      image.data[i] = gray
+      image.data[i + 1] = gray
+      image.data[i + 2] = gray
+      image.data[i + 3] = 255
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+}
