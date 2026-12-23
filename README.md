@@ -37,7 +37,7 @@ Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y 
 
 ## Semana 1: Base y terreno (TypeScript, mapa plano)
 
-- [ ] **0.1** Crear el proyecto (Vite + TypeScript) y mostrar un canvas.
+- [x] **0.1** Crear el proyecto (Vite + TypeScript) y mostrar un canvas.
 - [ ] **0.2** Generador pseudoaleatorio con semilla (`rng.ts`) y una prueba que compruebe que es determinista.
 - [ ] **0.3** Convertir un texto en semilla (función hash) y un campo de semilla en pantalla.
 - [ ] **0.4** Estructura de datos del mundo: mapas planos (`Float32Array`) con ancho y alto configurables.
