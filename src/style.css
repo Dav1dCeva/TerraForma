@@ -17,7 +17,7 @@ canvas {
   border: 1px solid #223;
 }
 
-input, button {
+input, button, select {
   padding: 6px 10px;
   font-size: 1rem;
 }
