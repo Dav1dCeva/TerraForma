@@ -85,17 +85,17 @@ Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y 
 - [ ] **4.8** README final con GIFs y capturas para el portafolio.
 - [ ] **4.9** (Extra) Pasar de mapa plano a esfera.
 
-## Estructura prevista
+## Estructura del proyecto
 
 ```
 src/
-  core/      rng.ts, hash.ts, noise.ts, grid.ts, bench.ts
-  world/     plates.ts, tectonics.ts, erosion.ts, climate.ts, rivers.ts, biomes.ts
-  render/    map2d.ts, view3d.ts
-  workers/   generator.worker.ts
-  ui/        controls.ts
+  core/      rng.ts, hash.ts, noise.ts, fbm.ts, grid.ts, bench.ts
+  world/     world.ts, terrain.ts          (más adelante: plates, erosion, climate, rivers, biomes)
+  render/    map2d.ts, palette.ts          (más adelante: view3d.ts)
+  workers/   generator.worker.ts, messages.ts
   main.ts
-rust/        código Rust que se compila a WASM
+  style.css
+rust/        (semana 2) código Rust que se compila a WASM
 docs/
   APRENDIZAJE.md
 AGENTS.md

@@ -132,3 +132,15 @@ Movimos la generación a un segundo hilo, con barra de progreso y cancelación.
 - Transferir un buffer lo mueve sin copiar (el worker pierde acceso a él).
 - Cancelar = terminate() y descartar mensajes viejos.
 - Se separa la lógica (probable) del envoltorio (worker).
+
+## Tarea 0.1: proyecto Vite + TypeScript con canvas (2026-12-22)
+
+### Qué hicimos
+Creamos el proyecto con Vite y pintamos un degradado píxel a píxel en un canvas de 1024x512.
+
+### Conceptos nuevos
+- Un mapa 2D se guarda como lista plana: índice = y * ancho + x (en ImageData se multiplica por 4: R, G, B, A).
+- Lista plana = menos RAM, más rápida y se pasa a Rust/WASM sin copiar.
+
+### Cómo probar que funciona
+npm run dev y abrir http://localhost:5173.

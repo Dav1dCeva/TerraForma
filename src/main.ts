@@ -40,7 +40,7 @@ function generate(): void {
     width,
     height,
     noiseType: select!.value === 'perlin' ? 'perlin' : 'value',
-    octaves: Math.max(1, Math.min(8, Number(octavesInput!.value) || 1)),
+    octaves: Math.max(1, Math.min(8, Math.round(Number(octavesInput!.value)) || 1)),
     landPercent: Math.max(1, Math.min(99, Number(landInput!.value) || 35)),
     scale: SCALE,
   }

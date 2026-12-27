@@ -17,6 +17,15 @@ export function generateTerrain(
   onProgress?: (fraction: number) => void,
 ): World {
   const { seed, width, height, noiseType, octaves, landPercent, scale } = options
+  // Defendemos el contrato: con valores inválidos saldrían NaN o Infinity en el mapa.
+  if (width <= 0 || height <= 0) throw new RangeError('width y height deben ser mayores que 0')
+  if (scale <= 0) throw new RangeError('scale debe ser mayor que 0')
+  if (!Number.isInteger(octaves) || octaves < 1) {
+    throw new RangeError('octaves debe ser un entero mayor o igual que 1')
+  }
+  if (landPercent <= 0 || landPercent >= 100) {
+    throw new RangeError('landPercent debe estar entre 0 y 100, sin incluirlos')
+  }
 
   const base = noiseType === 'perlin' ? createPerlinNoise(seed) : createValueNoise(seed)
   const noise = createFbm(base, { octaves, lacunarity: 2, persistence: 0.5 })

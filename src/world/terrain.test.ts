@@ -43,4 +43,11 @@ describe('generateTerrain', () => {
       if (i > 0) expect(avances[i]).toBeGreaterThan(avances[i - 1])
     }
   })
+
+  it('rechaza opciones inválidas con un error claro', () => {
+    expect(() => generateTerrain({ ...options, scale: 0 })).toThrow(RangeError)
+    expect(() => generateTerrain({ ...options, octaves: 0 })).toThrow(RangeError)
+    expect(() => generateTerrain({ ...options, landPercent: 100 })).toThrow(RangeError)
+    expect(() => generateTerrain({ ...options, width: 0 })).toThrow(RangeError)
+  })
 })

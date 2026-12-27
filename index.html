@@ -1,5 +1,11 @@
 <!doctype html>
 <html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Terraforma</title>
+  </head>
+  <body>
     <header>
       <input id="seed" type="text" value="David" placeholder="Escribe una semilla" />
       <select id="noise">
@@ -14,13 +20,9 @@
       </label>
       <button id="generate">Generar</button>
     </header>
-  <body>
-    <header>
-    </header>
     <canvas id="map" width="1024" height="512"></canvas>
     <p id="stats"></p>
-    <script type="module" src="/src/main.ts"></script>
-    <p id="stats"></p>
     <progress id="progress" max="1" value="0" hidden></progress>
+    <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
