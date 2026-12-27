@@ -1,6 +1,6 @@
 import './style.css'
 import { hashString } from './core/hash'
-import { createRng } from './core/rng'
+import { createValueNoise } from './core/noise'
 import { measure } from './core/bench'
 import { World } from './world/world'
 import { drawGrayscale } from './render/map2d'
@@ -16,15 +16,18 @@ if (!ctx) throw new Error('Este navegador no soporta canvas 2D')
 
 const { width, height } = canvas
 
+const SCALE = 64
+
 function generate(): void {
   const seed = hashString(input!.value)
-  const rng = createRng(seed)
+  const noise = createValueNoise(seed)
   const world = new World(width, height, seed)
 
   const gen = measure(() => {
-    const heights = world.elevation.data
-    for (let i = 0; i < heights.length; i++) {
-      heights[i] = rng()
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        world.elevation.set(x, y, noise(x / SCALE, y / SCALE))
+      }
     }
   })
   const paint = measure(() => drawGrayscale(ctx!, world.elevation))

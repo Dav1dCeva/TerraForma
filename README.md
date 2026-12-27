@@ -42,7 +42,7 @@ Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y 
 - [x] **0.3** Convertir un texto en semilla (función hash) y un campo de semilla en pantalla.
 - [x] **0.4** Estructura de datos del mundo: mapas planos (`Float32Array`) con ancho y alto configurables.
 - [x] **0.5** Utilidad de medición de tiempos (benchmark) para comparar TypeScript y Rust más adelante.
-- [ ] **1.1** Ruido de valor (value noise) dibujado en escala de grises.
+- [x] **1.1** Ruido de valor (value noise) dibujado en escala de grises.
 - [ ] **1.2** Ruido Simplex/Perlin y comparación visual con el anterior.
 - [ ] **1.3** fBm (varias octavas): montañas grandes y detalle fino.
 - [ ] **1.4** Dibujar el mapa de alturas con una paleta de colores.
