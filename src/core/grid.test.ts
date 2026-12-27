@@ -42,4 +42,30 @@ describe('Grid', () => {
     g.normalize()
     expect(g.get(0, 0)).toBe(0)
   })
+  
+  it('quantile devuelve el valor de la posición pedida al ordenar', () => {
+    const g = new Grid(10, 1)
+    for (let i = 0; i < 10; i++) g.set(i, 0, i) 
+    expect(g.quantile(0)).toBe(0)
+    expect(g.quantile(0.5)).toBe(5)
+    expect(g.quantile(1)).toBe(9) 
+  })
+
+  it('quantile no modifica el mapa original', () => {
+    const g = new Grid(3, 1)
+    g.set(0, 0, 3)
+    g.set(1, 0, 1)
+    g.set(2, 0, 2)
+    g.quantile(0.5)
+    expect([g.get(0, 0), g.get(1, 0), g.get(2, 0)]).toEqual([3, 1, 2])
+  })
+
+  it('con quantile(0.7) quedan exactamente 30 de 100 celdas como tierra', () => {
+    const g = new Grid(100, 1)
+    for (let i = 0; i < 100; i++) g.set(i, 0, i)
+    const sea = g.quantile(0.7)
+    let land = 0
+    for (let i = 0; i < 100; i++) if (g.get(i, 0) >= sea) land++
+    expect(land).toBe(30)
+  })
 })

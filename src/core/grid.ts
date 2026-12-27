@@ -46,4 +46,10 @@ export class Grid {
       this.data[i] = (this.data[i] - min) / range
     }
   }
+
+  quantile(q: number): number {
+    const sorted = this.data.slice().sort() 
+    const pos = Math.min(sorted.length - 1, Math.max(0, Math.floor(q * sorted.length)))
+    return sorted[pos]
+  }
 }

@@ -5,6 +5,7 @@ export class World {
   readonly height: number
   readonly seed: number
   readonly elevation: Grid
+  seaLevel = 0 
 
   constructor(width: number, height: number, seed: number) {
     this.width = width
