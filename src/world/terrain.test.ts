@@ -1,0 +1,46 @@
+import { describe, it, expect } from 'vitest'
+import { generateTerrain, type TerrainOptions } from './terrain'
+
+const options: TerrainOptions = {
+  seed: 123,
+  width: 64,
+  height: 32,
+  noiseType: 'perlin',
+  octaves: 3,
+  landPercent: 30,
+  scale: 16,
+}
+
+describe('generateTerrain', () => {
+  it('las mismas opciones dan el mismo terreno', () => {
+    const a = generateTerrain(options)
+    const b = generateTerrain(options)
+    expect(a.elevation.data).toEqual(b.elevation.data)
+    expect(a.seaLevel).toBe(b.seaLevel)
+  })
+
+  it('semillas distintas dan terrenos distintos', () => {
+    const a = generateTerrain(options)
+    const b = generateTerrain({ ...options, seed: 456 })
+    expect(a.elevation.data).not.toEqual(b.elevation.data)
+  })
+
+  it('el porcentaje de tierra pedido se cumple', () => {
+    const world = generateTerrain(options)
+    const data = world.elevation.data
+    let land = 0
+    for (let i = 0; i < data.length; i++) if (data[i] >= world.seaLevel) land++
+    expect(land / data.length).toBeCloseTo(0.3, 1)
+  })
+
+  it('informa el progreso entre 0 y 1, siempre creciente', () => {
+    const avances: number[] = []
+    generateTerrain(options, (f) => avances.push(f))
+    expect(avances.length).toBeGreaterThan(0)
+    for (let i = 0; i < avances.length; i++) {
+      expect(avances[i]).toBeGreaterThanOrEqual(0)
+      expect(avances[i]).toBeLessThan(1)
+      if (i > 0) expect(avances[i]).toBeGreaterThan(avances[i - 1])
+    }
+  })
+})

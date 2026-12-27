@@ -1,9 +1,9 @@
 import './style.css'
 import { hashString } from './core/hash'
-import { createValueNoise, createPerlinNoise } from './core/noise'
-import { createFbm } from './core/fbm'
 import { measure } from './core/bench'
 import { World } from './world/world'
+import type { TerrainOptions } from './world/terrain'
+import type { WorkerMessage } from './workers/messages'
 import { drawTerrain } from './render/map2d'
 import { buildPalette, WATER_STOPS, LAND_STOPS } from './render/palette'
 
@@ -14,7 +14,8 @@ const octavesInput = document.querySelector<HTMLInputElement>('#octaves')
 const landInput = document.querySelector<HTMLInputElement>('#land')
 const button = document.querySelector<HTMLButtonElement>('#generate')
 const stats = document.querySelector<HTMLParagraphElement>('#stats')
-if (!canvas || !input || !select || !octavesInput || !landInput || !button || !stats) {
+const progress = document.querySelector<HTMLProgressElement>('#progress')
+if (!canvas || !input || !select || !octavesInput || !landInput || !button || !stats || !progress) {
   throw new Error('Falta un elemento en el HTML')
 }
 
@@ -28,36 +29,68 @@ const SCALE = 128
 const waterPalette = buildPalette(WATER_STOPS)
 const landPalette = buildPalette(LAND_STOPS)
 
+let worker: Worker | null = null
+
 function generate(): void {
+  worker?.terminate()
+
   const seed = hashString(input!.value)
-  const base = select!.value === 'perlin' ? createPerlinNoise(seed) : createValueNoise(seed)
-  const octaves = Math.max(1, Math.min(8, Number(octavesInput!.value) || 1))
-  const landPercent = Math.max(1, Math.min(99, Number(landInput!.value) || 35))
-  const noise = createFbm(base, { octaves, lacunarity: 2, persistence: 0.5 })
-  const world = new World(width, height, seed)
+  const options: TerrainOptions = {
+    seed,
+    width,
+    height,
+    noiseType: select!.value === 'perlin' ? 'perlin' : 'value',
+    octaves: Math.max(1, Math.min(8, Number(octavesInput!.value) || 1)),
+    landPercent: Math.max(1, Math.min(99, Number(landInput!.value) || 35)),
+    scale: SCALE,
+  }
 
-  const gen = measure(() => {
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        world.elevation.set(x, y, noise(x / SCALE, y / SCALE))
-      }
-    }
-    world.elevation.normalize()
-    world.seaLevel = world.elevation.quantile(1 - landPercent / 100)
+  const current = new Worker(new URL('./workers/generator.worker.ts', import.meta.url), {
+    type: 'module',
   })
-  const paint = measure(() =>
-    drawTerrain(ctx!, world.elevation, world.seaLevel, waterPalette, landPalette),
-  )
+  worker = current
 
-  const data = world.elevation.data
-  let land = 0
-  for (let i = 0; i < data.length; i++) if (data[i] >= world.seaLevel) land++
-  const realLand = (land / data.length) * 100
+  progress!.value = 0
+  progress!.hidden = false
+  stats!.textContent = 'Generando...'
 
-  stats!.textContent =
-    `${select!.value === 'perlin' ? 'Perlin' : 'Valor'} · ${octaves} octavas · ` +
-    `Tierra: ${realLand.toFixed(1)} % · ` +
-    `Generar: ${gen.ms.toFixed(1)} ms · Dibujar: ${paint.ms.toFixed(1)} ms`
+  current.onmessage = (event: MessageEvent<WorkerMessage>) => {
+    if (current !== worker) return 
+    const msg = event.data
+
+    if (msg.type === 'progress') {
+      progress!.value = msg.fraction
+      return
+    }
+
+    const world = new World(width, height, seed)
+    world.elevation.data.set(msg.elevation)
+    world.seaLevel = msg.seaLevel
+
+    const paint = measure(() =>
+      drawTerrain(ctx!, world.elevation, world.seaLevel, waterPalette, landPalette),
+    )
+
+    const data = world.elevation.data
+    let land = 0
+    for (let i = 0; i < data.length; i++) if (data[i] >= world.seaLevel) land++
+
+    progress!.hidden = true
+    stats!.textContent =
+      `${options.noiseType === 'perlin' ? 'Perlin' : 'Valor'} · ${options.octaves} octavas · ` +
+      `Tierra: ${((land / data.length) * 100).toFixed(1)} % · ` +
+      `Generar (worker): ${msg.genMs.toFixed(1)} ms · Dibujar: ${paint.ms.toFixed(1)} ms`
+
+    current.terminate()
+    worker = null
+  }
+
+  current.onerror = (event) => {
+    progress!.hidden = true
+    stats!.textContent = `Error en el worker: ${event.message}`
+  }
+
+  current.postMessage(options)
 }
 
 button.addEventListener('click', generate)
