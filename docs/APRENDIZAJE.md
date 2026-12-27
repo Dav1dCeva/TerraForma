@@ -83,3 +83,52 @@ Encerramos la fórmula `y * ancho + x` en una clase `Grid`, y creamos `World` pa
 
 ### Cómo probar
 `npm test`: 13 pruebas pasando.
+
+## Tareas 1.1 a 1.3: ruido, Perlin y fBm (2026-12-27)
+
+### Qué hicimos
+Pasamos de estática a terreno: ruido de valor, ruido Perlin y fBm (varias octavas).
+
+### Archivos
+- `src/core/noise.ts` (+ test): `createValueNoise` y `createPerlinNoise`, con tabla de permutación compartida.
+- `src/core/fbm.ts` (+ test): suma octavas de un ruido base.
+
+### Conceptos nuevos
+- Ruido de valor: números al azar en una cuadrícula de anclajes y suavizado entre ellos (smoothstep). Sin suavizar se ve cuadriculado.
+- Perlin: cada anclaje guarda una dirección (flecha); el valor sale del producto punto. Las cimas caen entre anclajes, no sobre ellos, y se ve más orgánico. En los puntos exactos de la cuadrícula vale 0.
+- fBm: octavas con frecuencia x lacunaridad y fuerza x persistencia. Más persistencia = terreno más rugoso. Se divide entre la suma de fuerzas para quedar en [0, 1].
+- Aprendizaje: una prueba mal diseñada puede fallar aunque el código esté bien. El detalle fino se ve en la curvatura (segunda diferencia), no en la pendiente.
+
+## Tareas 1.4 y 1.5: colores y nivel del mar (2026-12-27)
+
+### Qué hicimos
+Mapa a color con paletas y nivel del mar por porcentaje de tierra.
+
+### Archivos
+- `src/render/palette.ts` (+ test): paradas de color y tabla de 256 colores; paletas de agua y de tierra.
+- `src/render/map2d.ts`: `drawTerrain` (agua bajo el mar, tierra sobre el mar).
+- `src/core/grid.ts`: `normalize()` y `quantile()`.
+
+### Conceptos nuevos
+- Los mapas usan valores en [0, 1]: 0 lo más bajo, 1 lo más alto.
+- Normalizar es estirar para usar todo el rango, no meter valores en el rango (el fBm se amontona en el medio).
+- Tabla de colores precalculada: 256 cálculos en vez de uno por píxel.
+- Cuantil: ordenar y elegir la posición. Para 35 % de tierra se pide el cuantil 0.65, porque cuenta desde abajo.
+- El nivel del mar sale de los datos, por eso el porcentaje de tierra se cumple con cualquier semilla.
+
+## Tarea 1.6: Web Worker (2026-12-27)
+
+### Qué hicimos
+Movimos la generación a un segundo hilo, con barra de progreso y cancelación.
+
+### Archivos
+- `src/world/terrain.ts` (+ test): `generateTerrain`, función pura y probable.
+- `src/workers/generator.worker.ts` y `messages.ts`: el worker y el contrato de mensajes.
+- `src/main.ts`: manda el pedido, muestra progreso y dibuja.
+
+### Conceptos nuevos
+- JavaScript tiene un hilo principal; un cálculo largo congela la página.
+- Worker = otro hilo con su propia memoria; se habla por mensajes.
+- Transferir un buffer lo mueve sin copiar (el worker pierde acceso a él).
+- Cancelar = terminate() y descartar mensajes viejos.
+- Se separa la lógica (probable) del envoltorio (worker).
