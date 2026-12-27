@@ -4,7 +4,8 @@ import { createValueNoise, createPerlinNoise } from './core/noise'
 import { createFbm } from './core/fbm'
 import { measure } from './core/bench'
 import { World } from './world/world'
-import { drawGrayscale } from './render/map2d'
+import { drawTerrain } from './render/map2d'
+import { buildPalette, TERRAIN_STOPS } from './render/palette'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')
 const input = document.querySelector<HTMLInputElement>('#seed')
@@ -23,6 +24,8 @@ const { width, height } = canvas
 
 const SCALE = 128
 
+const palette = buildPalette(TERRAIN_STOPS)
+
 function generate(): void {
   const seed = hashString(input!.value)
   const base = select!.value === 'perlin' ? createPerlinNoise(seed) : createValueNoise(seed)
@@ -36,8 +39,9 @@ function generate(): void {
         world.elevation.set(x, y, noise(x / SCALE, y / SCALE))
       }
     }
+    world.elevation.normalize()
   })
-  const paint = measure(() => drawGrayscale(ctx!, world.elevation))
+  const paint = measure(() => drawTerrain(ctx!, world.elevation, palette))
 
   stats!.textContent =
     `${select!.value === 'perlin' ? 'Perlin' : 'Valor'} · ${octaves} octavas · ` +

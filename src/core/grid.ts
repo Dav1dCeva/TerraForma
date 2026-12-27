@@ -24,4 +24,26 @@ export class Grid {
   set(x: number, y: number, value: number): void {
     this.data[this.index(x, y)] = value
   }
+
+  fill(value: number): void {
+    this.data.fill(value)
+  }
+  
+  normalize(): void {
+    let min = Infinity
+    let max = -Infinity
+    for (let i = 0; i < this.data.length; i++) {
+      if (this.data[i] < min) min = this.data[i]
+      if (this.data[i] > max) max = this.data[i]
+    }
+
+    const range = max - min
+    if (range === 0) {
+      this.data.fill(0) 
+      return
+    }
+    for (let i = 0; i < this.data.length; i++) {
+      this.data[i] = (this.data[i] - min) / range
+    }
+  }
 }

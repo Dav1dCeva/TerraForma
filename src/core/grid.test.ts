@@ -24,4 +24,22 @@ describe('Grid', () => {
     expect(g.inBounds(4, 0)).toBe(false)
     expect(g.inBounds(-1, 2)).toBe(false)
   })
+
+  it('normalize estira los valores a [0, 1]', () => {
+    const g = new Grid(3, 1)
+    g.set(0, 0, 2)
+    g.set(1, 0, 4)
+    g.set(2, 0, 6)
+    g.normalize()
+    expect(g.get(0, 0)).toBe(0)
+    expect(g.get(1, 0)).toBe(0.5)
+    expect(g.get(2, 0)).toBe(1)
+  })
+
+  it('normalize no rompe un mapa plano (no divide entre cero)', () => {
+    const g = new Grid(2, 2)
+    g.fill(0.7)
+    g.normalize()
+    expect(g.get(0, 0)).toBe(0)
+  })
 })
