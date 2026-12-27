@@ -44,7 +44,7 @@ Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y 
 - [x] **0.5** Utilidad de medición de tiempos (benchmark) para comparar TypeScript y Rust más adelante.
 - [x] **1.1** Ruido de valor (value noise) dibujado en escala de grises.
 - [x] **1.2** Ruido Simplex/Perlin y comparación visual con el anterior.
-- [ ] **1.3** fBm (varias octavas): montañas grandes y detalle fino.
+- [x] **1.3** fBm (varias octavas): montañas grandes y detalle fino.
 - [ ] **1.4** Dibujar el mapa de alturas con una paleta de colores.
 - [ ] **1.5** Nivel del mar: separar océano y tierra, y ajustar el porcentaje de tierra.
 - [ ] **1.6** Mover la generación a un Web Worker con indicador de progreso.

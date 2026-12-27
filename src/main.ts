@@ -1,6 +1,7 @@
 import './style.css'
 import { hashString } from './core/hash'
 import { createValueNoise, createPerlinNoise } from './core/noise'
+import { createFbm } from './core/fbm'
 import { measure } from './core/bench'
 import { World } from './world/world'
 import { drawGrayscale } from './render/map2d'
@@ -8,9 +9,10 @@ import { drawGrayscale } from './render/map2d'
 const canvas = document.querySelector<HTMLCanvasElement>('#map')
 const input = document.querySelector<HTMLInputElement>('#seed')
 const select = document.querySelector<HTMLSelectElement>('#noise')
+const octavesInput = document.querySelector<HTMLInputElement>('#octaves')
 const button = document.querySelector<HTMLButtonElement>('#generate')
 const stats = document.querySelector<HTMLParagraphElement>('#stats')
-if (!canvas || !input || !select || !button || !stats) {
+if (!canvas || !input || !select || !octavesInput || !button || !stats) {
   throw new Error('Falta un elemento en el HTML')
 }
 
@@ -19,12 +21,13 @@ if (!ctx) throw new Error('Este navegador no soporta canvas 2D')
 
 const { width, height } = canvas
 
-
-const SCALE = 64
+const SCALE = 128
 
 function generate(): void {
   const seed = hashString(input!.value)
-  const noise = select!.value === 'perlin' ? createPerlinNoise(seed) : createValueNoise(seed)
+  const base = select!.value === 'perlin' ? createPerlinNoise(seed) : createValueNoise(seed)
+  const octaves = Math.max(1, Math.min(8, Number(octavesInput!.value) || 1))
+  const noise = createFbm(base, { octaves, lacunarity: 2, persistence: 0.5 })
   const world = new World(width, height, seed)
 
   const gen = measure(() => {
@@ -37,12 +40,13 @@ function generate(): void {
   const paint = measure(() => drawGrayscale(ctx!, world.elevation))
 
   stats!.textContent =
-    `${select!.value === 'perlin' ? 'Perlin' : 'Valor'} · ` +
+    `${select!.value === 'perlin' ? 'Perlin' : 'Valor'} · ${octaves} octavas · ` +
     `Generar: ${gen.ms.toFixed(1)} ms · Dibujar: ${paint.ms.toFixed(1)} ms`
 }
 
 button.addEventListener('click', generate)
 select.addEventListener('change', generate)
+octavesInput.addEventListener('change', generate)
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') generate()
 })
