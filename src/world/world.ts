@@ -10,6 +10,8 @@ export class World {
   seaLevel = 0 
   plates: PlateMap 
   boundaries: BoundaryMap
+  tectonics: Grid
+  tectonicSeaLevel = 0
 
   constructor(width: number, height: number, seed: number) {
     this.width = width
@@ -27,5 +29,6 @@ export class World {
       types: new Grid(width, height),
       strength: new Grid(width, height),
     }
+    this.tectonics = new Grid(width, height)
   }
 }

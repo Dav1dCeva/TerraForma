@@ -3,6 +3,7 @@ import { createFbm } from '../core/fbm'
 import { World } from './world'
 import { generatePlates } from './plates'
 import { generateBoundaries } from './boundaries'
+import { generateTectonics } from './tectonics'
 
 export interface TerrainOptions {
   seed: number
@@ -46,6 +47,8 @@ export function generateTerrain(
 
   world.plates = generatePlates({ seed, width, height, count: plateCount })
   world.boundaries = generateBoundaries(world.plates)
+  world.tectonics = generateTectonics(world.plates, world.boundaries)
+  world.tectonicSeaLevel = world.tectonics.quantile(1 - landPercent / 100)
 
   return world
 }

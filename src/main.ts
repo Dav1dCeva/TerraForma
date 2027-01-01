@@ -50,6 +50,8 @@ function render(): number {
       drawPlates(ctx!, world.plates, 'kind')
     } else if (viewSelect!.value === 'boundaries') {
       drawBoundaries(ctx!, world.plates, world.boundaries)
+    } else if (viewSelect!.value === 'tectonics') {
+      drawTerrain(ctx!, world.tectonics, world.tectonicSeaLevel, waterPalette, landPalette)
     } else {
       drawTerrain(ctx!, world.elevation, world.seaLevel, waterPalette, landPalette)
     }
@@ -112,6 +114,11 @@ function generate(): void {
     const boundaryStrength = new Grid(width, height)
     boundaryStrength.data.set(msg.boundaryStrength)
     world.boundaries = { types: boundaryTypes, strength: boundaryStrength }
+
+    const tectonics = new Grid(width, height)
+    tectonics.data.set(msg.tectonics)
+    world.tectonics = tectonics
+    world.tectonicSeaLevel = msg.tectonicSeaLevel
 
     currentWorld = world
 

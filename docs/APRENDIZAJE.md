@@ -199,3 +199,38 @@ Detectamos las celdas donde dos placas distintas se tocan y clasificamos cada bo
 ### Cómo probar que funciona
 - `npm test`: 57 pruebas pasando; las de `boundaries.test.ts` usan un mapa 8x4 con dos placas y comprueban convergente, divergente, transformante, misma velocidad, solo las columnas 3 y 4, y determinismo.
 - En la web, elegir "Vista: bordes": líneas rojas (convergente), cian (divergente) y amarillas (transformante) sobre el mapa de tipos. Las estadísticas muestran el conteo por tipo.
+
+## Tarea 2.4: Altura base y relieve en los bordes (2027-01-01)
+
+### Qué hicimos
+Creamos el mapa `tectonics`: cada placa parte de una altura según su tipo (continental 0.55, oceánica 0.25) y cerca de los bordes se suma o resta relieve según el tipo de borde y los tipos de las dos placas. Ese relieve se desvanece con la distancia y se aplica solo a celdas de la misma placa. Añadimos la vista "Vista: tectónica" y un nivel del mar tectónico calculado con el mismo cuantil que el terreno (mismo `landPercent`). La elevación del terreno (`world.elevation`) no cambia.
+
+### Conceptos nuevos
+- **Altura base**: cada placa tiene una altura inicial, como una mesa de madera (continental, más alta y gruesa) frente a una mesa de vidrio (oceánica, más baja y densa). Todo lo demás son "montículos" que se añaden encima o se restan cerca de los bordes.
+- **Tabla de relieves** (factor según borde y tipo de placa P vista desde su lado):
+  - **Convergente** (se acercan):
+    - P continental, Q continental → **+0.45** (cordillera por choque de continentes, como el Himalaya).
+    - P continental, Q oceánica → **+0.35** (cordillera costera, como los Andes).
+    - P oceánica, Q continental → **−0.20** (fosa marina, como la de Perú-Chile).
+    - P oceánica, Q oceánica → **+0.20** (arco de islas, como Japón).
+  - **Divergente** (se separan):
+    - P continental → **−0.15** (rift continental, como el valle del Rift).
+    - P oceánica → **+0.10** (dorsal oceánica, como la dorsal Atlántica).
+  - **Transformante**: **0** (se deslizan de lado, la altura no cambia).
+- **Intensidad y amplitud**: `intensidad = min(1, strength / 1.5)` convierte la fuerza del borde en un valor de 0 a 1; `amplitud = factor × intensidad`. Un borde más fuerte hace un relieve más marcado.
+- **Caída con la distancia**: la amplitud se multiplica por `(1 - d/R)^2`, donde `d` es la distancia euclidiana al borde y `R` el radio de influencia (por defecto `round(0.07 * min(ancho, alto))`). Es como una loma: en la cima tiene toda la altura y va bajando cada vez más suave hasta desaparecer. Ejemplo con `R = 36` y aporte `0.45`:
+  - `d = 0` → `0.45 × 1² = 0.45`
+  - `d = 18` → `0.45 × (1 − 0.5)² = 0.45 × 0.25 = 0.1125` (≈ 0.11)
+  - `d >= 36` → `0`
+- **Por qué solo a la misma placa**: cada lado del borde recibe su propia regla. En un choque continente-océano el lado continental sube (+0.35) y el oceánico baja (−0.20). Si el relieve cruzara a la otra placa, se mezclarían efectos opuestos y la fosa podría "levantar" el continente o al revés. Preguntamos primero a qué placa pertenece cada celda y solo estampamos si coincide con la placa P del borde.
+- Si varias celdas de borde afectan a una misma celda, nos quedamos con la contribución de **mayor valor absoluto**, para que gane el efecto más fuerte (una cordillera no se borra con un aporte pequeño).
+
+### Decisiones y detalles
+- El nivel del mar tectónico usa `quantile(1 - landPercent / 100)` directamente sobre `tectonics` (sin normalizar), porque sus alturas (0.25, 0.55) ya están en [0, 1] y tienen significado absoluto.
+- El cálculo evita la raíz cuadrada dentro del bucle interno: compara `dx² + dy²` con `R²` y solo calcula `sqrt` cuando la celda está dentro del círculo.
+- El worker envía `tectonics` (transferido) y `tectonicSeaLevel` (número) dentro del mensaje `done`.
+- Para encontrar la placa vecina Q se revisan los 4 vecinos en orden derecha, izquierda, abajo, arriba y se toma el primero con id distinto.
+
+### Cómo probar que funciona
+- `npm test`: 64 pruebas pasando; `tectonics.test.ts` arma un mapa 32x8 y prueba base sin bordes, choque cont-cont, choque cont-oceánica (cordillera + fosa), transformante, caída con la distancia, rango [0,1] y determinismo.
+- En la web, elegir "Vista: tectónica": se ven manchas altas continentales, cuencas oceánicas y cordilleras/fosas en los bordes.

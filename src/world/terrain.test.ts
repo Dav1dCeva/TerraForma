@@ -66,4 +66,11 @@ describe('generateTerrain', () => {
     expect(world.boundaries.types.data.length).toBe(64 * 32)
     expect(world.boundaries.strength.data.length).toBe(64 * 32)
   })
+
+  it('genera el mapa tectónico y su nivel del mar', () => {
+    const world = generateTerrain(options)
+    expect(world.tectonics.data.length).toBe(64 * 32)
+    expect(world.tectonicSeaLevel).toBeGreaterThanOrEqual(0)
+    expect(world.tectonicSeaLevel).toBeLessThanOrEqual(1)
+  })
 })

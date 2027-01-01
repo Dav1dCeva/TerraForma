@@ -16,6 +16,8 @@ export interface DoneMessage {
   plateVelocities: PlateVelocity[]
   boundaryTypes: Float32Array
   boundaryStrength: Float32Array
+  tectonics: Float32Array
+  tectonicSeaLevel: number
   genMs: number
 }
 
