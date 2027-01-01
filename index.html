@@ -18,6 +18,13 @@
       <label>Tierra %
         <input id="land" type="number" min="1" max="99" value="35" style="width: 4rem" />
       </label>
+      <label>Placas
+        <input id="plates" type="number" min="2" max="40" value="10" style="width: 4rem" />
+      </label>
+      <select id="view">
+        <option value="terrain">Vista: terreno</option>
+        <option value="plates">Vista: placas</option>
+      </select>
       <button id="generate">Generar</button>
     </header>
     <canvas id="map" width="1024" height="512"></canvas>

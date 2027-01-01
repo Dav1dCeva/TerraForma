@@ -1,6 +1,7 @@
 import { createValueNoise, createPerlinNoise } from '../core/noise'
 import { createFbm } from '../core/fbm'
 import { World } from './world'
+import { generatePlates } from './plates'
 
 export interface TerrainOptions {
   seed: number
@@ -9,15 +10,16 @@ export interface TerrainOptions {
   noiseType: 'value' | 'perlin'
   octaves: number
   landPercent: number 
-  scale: number 
+  scale: number
+  plateCount: number 
 }
 
 export function generateTerrain(
   options: TerrainOptions,
   onProgress?: (fraction: number) => void,
 ): World {
-  const { seed, width, height, noiseType, octaves, landPercent, scale } = options
-  // Defendemos el contrato: con valores inválidos saldrían NaN o Infinity en el mapa.
+  const { seed, width, height, noiseType, octaves, landPercent, scale, plateCount } = options
+
   if (width <= 0 || height <= 0) throw new RangeError('width y height deben ser mayores que 0')
   if (scale <= 0) throw new RangeError('scale debe ser mayor que 0')
   if (!Number.isInteger(octaves) || octaves < 1) {
@@ -40,5 +42,8 @@ export function generateTerrain(
 
   world.elevation.normalize()
   world.seaLevel = world.elevation.quantile(1 - landPercent / 100)
+
+  world.plates = generatePlates({ seed, width, height, count: plateCount })
+
   return world
 }

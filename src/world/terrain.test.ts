@@ -9,6 +9,7 @@ const options: TerrainOptions = {
   octaves: 3,
   landPercent: 30,
   scale: 16,
+  plateCount: 6,
 }
 
 describe('generateTerrain', () => {
@@ -49,5 +50,12 @@ describe('generateTerrain', () => {
     expect(() => generateTerrain({ ...options, octaves: 0 })).toThrow(RangeError)
     expect(() => generateTerrain({ ...options, landPercent: 100 })).toThrow(RangeError)
     expect(() => generateTerrain({ ...options, width: 0 })).toThrow(RangeError)
+  })
+
+  it('genera las placas pedidas junto con el terreno', () => {
+    const world = generateTerrain(options)
+    expect(world.plates.count).toBe(6)
+    expect(world.plates.sites.length).toBe(6)
+    expect(world.plates.ids.data.length).toBe(64 * 32)
   })
 })

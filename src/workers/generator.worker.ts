@@ -12,9 +12,18 @@ self.onmessage = (event: MessageEvent<TerrainOptions>) => {
     send({ type: 'progress', fraction })
   })
 
-  const data = world.elevation.data
+  const elevation = world.elevation.data
+  const plateIds = world.plates.ids.data
   send(
-    { type: 'done', elevation: data, seaLevel: world.seaLevel, genMs: performance.now() - start },
-    [data.buffer as ArrayBuffer],
+    {
+      type: 'done',
+      elevation,
+      seaLevel: world.seaLevel,
+      plateIds,
+      plateCount: world.plates.count,
+      plateSites: world.plates.sites,
+      genMs: performance.now() - start,
+    },
+    [elevation.buffer as ArrayBuffer, plateIds.buffer as ArrayBuffer],
   )
 }

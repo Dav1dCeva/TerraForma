@@ -1,10 +1,11 @@
 import './style.css'
 import { hashString } from './core/hash'
 import { measure } from './core/bench'
+import { Grid } from './core/grid'
 import { World } from './world/world'
 import type { TerrainOptions } from './world/terrain'
 import type { WorkerMessage } from './workers/messages'
-import { drawTerrain } from './render/map2d'
+import { drawTerrain, drawPlates } from './render/map2d'
 import { buildPalette, WATER_STOPS, LAND_STOPS } from './render/palette'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')
@@ -12,10 +13,15 @@ const input = document.querySelector<HTMLInputElement>('#seed')
 const select = document.querySelector<HTMLSelectElement>('#noise')
 const octavesInput = document.querySelector<HTMLInputElement>('#octaves')
 const landInput = document.querySelector<HTMLInputElement>('#land')
+const platesInput = document.querySelector<HTMLInputElement>('#plates')
+const viewSelect = document.querySelector<HTMLSelectElement>('#view')
 const button = document.querySelector<HTMLButtonElement>('#generate')
 const stats = document.querySelector<HTMLParagraphElement>('#stats')
 const progress = document.querySelector<HTMLProgressElement>('#progress')
-if (!canvas || !input || !select || !octavesInput || !landInput || !button || !stats || !progress) {
+if (
+  !canvas || !input || !select || !octavesInput || !landInput || !platesInput ||
+  !viewSelect || !button || !stats || !progress
+) {
   throw new Error('Falta un elemento en el HTML')
 }
 
@@ -31,6 +37,25 @@ const landPalette = buildPalette(LAND_STOPS)
 
 let worker: Worker | null = null
 
+let currentWorld: World | null = null
+let genInfo = '' 
+
+function render(): number {
+  const world = currentWorld
+  if (!world) return 0
+  return measure(() => {
+    if (viewSelect!.value === 'plates') {
+      drawPlates(ctx!, world.plates)
+    } else {
+      drawTerrain(ctx!, world.elevation, world.seaLevel, waterPalette, landPalette)
+    }
+  }).ms
+}
+
+function updateStats(paintMs: number): void {
+  stats!.textContent = `${genInfo} · Dibujar: ${paintMs.toFixed(1)} ms`
+}
+
 function generate(): void {
   worker?.terminate()
 
@@ -43,6 +68,7 @@ function generate(): void {
     octaves: Math.max(1, Math.min(8, Math.round(Number(octavesInput!.value)) || 1)),
     landPercent: Math.max(1, Math.min(99, Number(landInput!.value) || 35)),
     scale: SCALE,
+    plateCount: Math.max(2, Math.min(40, Math.round(Number(platesInput!.value)) || 10)),
   }
 
   const current = new Worker(new URL('./workers/generator.worker.ts', import.meta.url), {
@@ -67,19 +93,23 @@ function generate(): void {
     world.elevation.data.set(msg.elevation)
     world.seaLevel = msg.seaLevel
 
-    const paint = measure(() =>
-      drawTerrain(ctx!, world.elevation, world.seaLevel, waterPalette, landPalette),
-    )
+    const plateIds = new Grid(width, height)
+    plateIds.data.set(msg.plateIds)
+    world.plates = { count: msg.plateCount, ids: plateIds, sites: msg.plateSites }
+
+    currentWorld = world
 
     const data = world.elevation.data
     let land = 0
     for (let i = 0; i < data.length; i++) if (data[i] >= world.seaLevel) land++
 
-    progress!.hidden = true
-    stats!.textContent =
+    genInfo =
       `${options.noiseType === 'perlin' ? 'Perlin' : 'Valor'} · ${options.octaves} octavas · ` +
-      `Tierra: ${((land / data.length) * 100).toFixed(1)} % · ` +
-      `Generar (worker): ${msg.genMs.toFixed(1)} ms · Dibujar: ${paint.ms.toFixed(1)} ms`
+      `Tierra: ${((land / data.length) * 100).toFixed(1)} % · ${options.plateCount} placas · ` +
+      `Generar (worker): ${msg.genMs.toFixed(1)} ms`
+
+    progress!.hidden = true
+    updateStats(render())
 
     current.terminate()
     worker = null
@@ -97,6 +127,10 @@ button.addEventListener('click', generate)
 select.addEventListener('change', generate)
 octavesInput.addEventListener('change', generate)
 landInput.addEventListener('change', generate)
+platesInput.addEventListener('change', generate)
+viewSelect.addEventListener('change', () => {
+  if (currentWorld) updateStats(render())
+})
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') generate()
 })

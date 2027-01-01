@@ -1,4 +1,5 @@
 import type { Grid } from '../core/grid'
+import type { PlateMap } from '../world/plates'
 
 export function drawGrayscale(ctx: CanvasRenderingContext2D, grid: Grid): void {
   const image = ctx.createImageData(grid.width, grid.height)
@@ -49,4 +50,44 @@ export function drawTerrain(
     }
   }
   ctx.putImageData(image, 0, 0)
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const a = s * Math.min(l, 1 - l)
+  const f = (n: number): number => {
+    const k = (n + h / 30) % 12
+    return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+  }
+  return [Math.round(f(0) * 255), Math.round(f(8) * 255), Math.round(f(4) * 255)]
+}
+
+function plateColor(id: number): [number, number, number] {
+  return hslToRgb((id * 137.508) % 360, 0.6, 0.55)
+}
+
+export function drawPlates(ctx: CanvasRenderingContext2D, plates: PlateMap): void {
+  const { ids } = plates
+  const colors = Array.from({ length: plates.count }, (_, i) => plateColor(i))
+  const image = ctx.createImageData(ids.width, ids.height)
+
+  for (let y = 0; y < ids.height; y++) {
+    for (let x = 0; x < ids.width; x++) {
+      const [r, g, b] = colors[ids.get(x, y)]
+      const i = ids.index(x, y) * 4
+      image.data[i] = r
+      image.data[i + 1] = g
+      image.data[i + 2] = b
+      image.data[i + 3] = 255
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+  ctx.fillStyle = '#fff'
+  ctx.strokeStyle = '#000'
+  ctx.lineWidth = 2
+  for (const site of plates.sites) {
+    ctx.beginPath()
+    ctx.arc(site.x, site.y, 5, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.stroke()
+  }
 }
