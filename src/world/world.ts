@@ -1,5 +1,6 @@
 import { Grid } from '../core/grid'
 import type { PlateMap } from './plates'
+import type { BoundaryMap } from './boundaries'
 
 export class World {
   readonly width: number
@@ -8,6 +9,7 @@ export class World {
   readonly elevation: Grid
   seaLevel = 0 
   plates: PlateMap 
+  boundaries: BoundaryMap
 
   constructor(width: number, height: number, seed: number) {
     this.width = width
@@ -20,6 +22,10 @@ export class World {
       sites: [],
       kinds: [],
       velocities: [],
+    }
+    this.boundaries = {
+      types: new Grid(width, height),
+      strength: new Grid(width, height),
     }
   }
 }

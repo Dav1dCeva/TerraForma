@@ -172,3 +172,30 @@ Cada placa ahora tiene un tipo (`continental` u `oceanic`), una velocidad (`vx`,
 ### Cómo probar que funciona
 - `npm test`: 50 pruebas pasando (incluye tipos, rapidez entre 0.3 y 1, determinismo y fronteras intactas).
 - En la web, elegir "Vista: placas por tipo": colores arena/azul, flechas de movimiento y puntos blancos en los centros. Cambiar de vista no regenera el mundo.
+
+## Tarea 2.3: Bordes entre placas (2027-01-01)
+
+### Qué hicimos
+Detectamos las celdas donde dos placas distintas se tocan y clasificamos cada borde como convergente (choque), divergente (separación) o transformante (deslizamiento). Guardamos el tipo y la fuerza (`|c|`) en dos mapas planos y los pintamos en la vista "Vista: bordes".
+
+### Conceptos nuevos
+- **Borde**: una celda está en un borde si ella o alguna de sus vecinas (derecha o abajo) pertenece a otra placa. Son las "costuras" entre dos regiones. Marcamos las dos celdas del par, porque el borde ocupa ambos lados.
+- **Producto punto**: imagina dos flechas; el producto punto (`a·b = ax*bx + ay*by`) dice **cuánto de una flecha apunta en la dirección de la otra**. Si es positivo, van en el mismo sentido; si es negativo, en sentido contrario; si es 0, son perpendiculares. No es un choque literal, es una medida de alineación.
+- **Dirección normal y tangente**: `n` es la flecha que va del centro de una placa al de la otra (perpendicular al borde ideal). `t` es su perpendicular, la dirección en la que las placas "resbalarían" de lado.
+- **Por qué la diferencia de velocidades**: lo que importa no es cómo se mueve cada placa respecto al mapa, sino **cómo se mueven una respecto a la otra**. Si ambas se mueven juntas a la misma velocidad, no hay choque ni separación: es como dos autos que van a la misma velocidad en carriles vecinos. Por eso usamos `rel = velocidad(A) - velocidad(B)`.
+- **Los tres tipos**:
+  - `c > 0` y `|c| >= |s|` → **convergente** (se acercan y chocan; se formarán montañas/fosas).
+  - `c < 0` y `|c| >= |s|` → **divergente** (se separan; se formarán dorsales).
+  - en otro caso → **transformante** (se deslizan de lado; como fallas como San Andrés).
+  - `strength = |c|` guarda la fuerza del choque/separación para usarla en la 2.4.
+- **Ejemplo numérico**: A en (0,0) se mueve a `(0.5, 0)` y B en (10,0) se mueve a `(-0.5, 0)`. `n = (1, 0)` (de A hacia B). `rel = (0.5,0) - (-0.5,0) = (1, 0)`. `c = rel·n = 1` (positivo: A va hacia B) y `s = rel·t = 0` (no resbala). Como `|c| >= |s|`, es **convergente** (choque). Si cambiamos los signos, `c = -1` → divergente. Si A va `(0, 0.6)` y B `(0, -0.6)`, `c = 0` y `s = 1.2` → transformante.
+
+### Decisiones y detalles
+- Sin envolver los bordes del mapa: en `x = width-1` y `y = height-1` no se compara con el lado opuesto.
+- Si una celda participa en dos pares (p. ej. una esquina donde se tocan tres placas), gana el par de mayor `strength`.
+- Si dos centros coinciden (distancia 0), no dividimos entre 0: se trata como transformante con fuerza 0.
+- El worker envía `types` y `strength` como dos `Float32Array` más y se transfieren (no se copian), junto a elevación e ids.
+
+### Cómo probar que funciona
+- `npm test`: 57 pruebas pasando; las de `boundaries.test.ts` usan un mapa 8x4 con dos placas y comprueban convergente, divergente, transformante, misma velocidad, solo las columnas 3 y 4, y determinismo.
+- En la web, elegir "Vista: bordes": líneas rojas (convergente), cian (divergente) y amarillas (transformante) sobre el mapa de tipos. Las estadísticas muestran el conteo por tipo.

@@ -2,6 +2,7 @@ import { createValueNoise, createPerlinNoise } from '../core/noise'
 import { createFbm } from '../core/fbm'
 import { World } from './world'
 import { generatePlates } from './plates'
+import { generateBoundaries } from './boundaries'
 
 export interface TerrainOptions {
   seed: number
@@ -44,6 +45,7 @@ export function generateTerrain(
   world.seaLevel = world.elevation.quantile(1 - landPercent / 100)
 
   world.plates = generatePlates({ seed, width, height, count: plateCount })
+  world.boundaries = generateBoundaries(world.plates)
 
   return world
 }

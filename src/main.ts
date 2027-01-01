@@ -5,7 +5,7 @@ import { Grid } from './core/grid'
 import { World } from './world/world'
 import type { TerrainOptions } from './world/terrain'
 import type { WorkerMessage } from './workers/messages'
-import { drawTerrain, drawPlates } from './render/map2d'
+import { drawTerrain, drawPlates, drawBoundaries } from './render/map2d'
 import { buildPalette, WATER_STOPS, LAND_STOPS } from './render/palette'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')
@@ -48,6 +48,8 @@ function render(): number {
       drawPlates(ctx!, world.plates, 'id')
     } else if (viewSelect!.value === 'plate-kinds') {
       drawPlates(ctx!, world.plates, 'kind')
+    } else if (viewSelect!.value === 'boundaries') {
+      drawBoundaries(ctx!, world.plates, world.boundaries)
     } else {
       drawTerrain(ctx!, world.elevation, world.seaLevel, waterPalette, landPalette)
     }
@@ -105,15 +107,31 @@ function generate(): void {
       velocities: msg.plateVelocities,
     }
 
+    const boundaryTypes = new Grid(width, height)
+    boundaryTypes.data.set(msg.boundaryTypes)
+    const boundaryStrength = new Grid(width, height)
+    boundaryStrength.data.set(msg.boundaryStrength)
+    world.boundaries = { types: boundaryTypes, strength: boundaryStrength }
+
     currentWorld = world
 
     const data = world.elevation.data
     let land = 0
     for (let i = 0; i < data.length; i++) if (data[i] >= world.seaLevel) land++
 
+    let convergent = 0
+    let divergent = 0
+    let transform = 0
+    for (const type of world.boundaries.types.data) {
+      if (type === 1) convergent++
+      else if (type === 2) divergent++
+      else if (type === 3) transform++
+    }
+
     genInfo =
       `${options.noiseType === 'perlin' ? 'Perlin' : 'Valor'} · ${options.octaves} octavas · ` +
       `Tierra: ${((land / data.length) * 100).toFixed(1)} % · ${options.plateCount} placas · ` +
+      `Bordes: ${convergent} conv / ${divergent} div / ${transform} transf · ` +
       `Generar (worker): ${msg.genMs.toFixed(1)} ms`
 
     progress!.hidden = true

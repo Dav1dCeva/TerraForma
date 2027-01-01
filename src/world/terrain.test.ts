@@ -60,4 +60,10 @@ describe('generateTerrain', () => {
     expect(world.plates.velocities.length).toBe(6)
     expect(world.plates.ids.data.length).toBe(64 * 32)
   })
+
+  it('genera los mapas de bordes del tamaño del mapa', () => {
+    const world = generateTerrain(options)
+    expect(world.boundaries.types.data.length).toBe(64 * 32)
+    expect(world.boundaries.strength.data.length).toBe(64 * 32)
+  })
 })

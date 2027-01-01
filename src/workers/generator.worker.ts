@@ -14,6 +14,8 @@ self.onmessage = (event: MessageEvent<TerrainOptions>) => {
 
   const elevation = world.elevation.data
   const plateIds = world.plates.ids.data
+  const boundaryTypes = world.boundaries.types.data
+  const boundaryStrength = world.boundaries.strength.data
   send(
     {
       type: 'done',
@@ -24,8 +26,15 @@ self.onmessage = (event: MessageEvent<TerrainOptions>) => {
       plateSites: world.plates.sites,
       plateKinds: world.plates.kinds,
       plateVelocities: world.plates.velocities,
+      boundaryTypes,
+      boundaryStrength,
       genMs: performance.now() - start,
     },
-    [elevation.buffer as ArrayBuffer, plateIds.buffer as ArrayBuffer],
+    [
+      elevation.buffer as ArrayBuffer,
+      plateIds.buffer as ArrayBuffer,
+      boundaryTypes.buffer as ArrayBuffer,
+      boundaryStrength.buffer as ArrayBuffer,
+    ],
   )
 }

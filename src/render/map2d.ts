@@ -1,5 +1,12 @@
 import type { Grid } from '../core/grid'
 import type { PlateKind, PlateMap, PlateSite, PlateVelocity } from '../world/plates'
+import {
+  CONVERGENT,
+  DIVERGENT,
+  NONE,
+  TRANSFORM,
+  type BoundaryMap,
+} from '../world/boundaries'
 
 export function drawGrayscale(ctx: CanvasRenderingContext2D, grid: Grid): void {
   const image = ctx.createImageData(grid.width, grid.height)
@@ -137,5 +144,27 @@ export function drawPlates(
     ctx.arc(site.x, site.y, 5, 0, Math.PI * 2)
     ctx.fill()
     ctx.stroke()
+  }
+}
+
+export function drawBoundaries(
+  ctx: CanvasRenderingContext2D,
+  plates: PlateMap,
+  boundaries: BoundaryMap,
+): void {
+  drawPlates(ctx, plates, 'kind')
+  const { types } = boundaries
+  const colors: Record<number, string> = {
+    [CONVERGENT]: '#ff3b30',
+    [DIVERGENT]: '#00d4ff',
+    [TRANSFORM]: '#ffd60a',
+  }
+  for (let y = 0; y < types.height; y++) {
+    for (let x = 0; x < types.width; x++) {
+      const type = types.get(x, y)
+      if (type === NONE) continue
+      ctx.fillStyle = colors[type]
+      ctx.fillRect(x, y, 1, 1)
+    }
   }
 }

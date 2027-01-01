@@ -14,6 +14,8 @@ export interface DoneMessage {
   plateSites: PlateSite[] 
   plateKinds: PlateKind[]
   plateVelocities: PlateVelocity[]
+  boundaryTypes: Float32Array
+  boundaryStrength: Float32Array
   genMs: number
 }
 

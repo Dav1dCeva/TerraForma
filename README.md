@@ -53,7 +53,7 @@ Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y 
 
 - [x] **2.1** Dividir el mundo en placas (Voronoi con deformación por ruido).
 - [x] **2.2** Propiedades de cada placa: tipo (continental u oceánica) y vector de movimiento. Capa visual de placas.
-- [ ] **2.3** Detectar bordes entre placas y clasificarlos (convergente, divergente, transformante).
+- [x] **2.3** Detectar bordes entre placas y clasificarlos (convergente, divergente, transformante).
 - [ ] **2.4** Altura base por tipo de placa y relieve en los bordes (cordilleras, fosas, dorsales).
 - [ ] **2.5** Mezclar el relieve tectónico con fBm para que se vea natural.
 - [ ] **2.6** Erosión térmica simple (los taludes muy empinados se desmoronan).
