@@ -14,6 +14,12 @@ export class World {
     this.height = height
     this.seed = seed
     this.elevation = new Grid(width, height)
-    this.plates = { count: 0, ids: new Grid(width, height), sites: [] }
+    this.plates = {
+      count: 0,
+      ids: new Grid(width, height),
+      sites: [],
+      kinds: [],
+      velocities: [],
+    }
   }
 }

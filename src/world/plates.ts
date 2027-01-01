@@ -8,10 +8,24 @@ export interface PlateSite {
   y: number
 }
 
+export type PlateKind = 'continental' | 'oceanic'
+
+// En el mapa la y crece hacia ABAJO, igual que en el canvas: +vy mueve hacia abajo.
+export interface PlateVelocity {
+  vx: number
+  vy: number
+}
+
+export const CONTINENTAL_FRACTION = 0.4
+export const MIN_SPEED = 0.3
+export const MAX_SPEED = 1
+
 export interface PlateMap {
   count: number 
   ids: Grid 
   sites: PlateSite[] 
+  kinds: PlateKind[]
+  velocities: PlateVelocity[]
 }
 
 export interface PlateOptions {
@@ -43,6 +57,37 @@ function placeSites(
     sites.push(candidate)
   }
   return sites
+}
+
+export function assignKinds(rng: () => number, count: number): PlateKind[] {
+  const continentals = Math.max(1, Math.min(count - 1, Math.round(count * CONTINENTAL_FRACTION)))
+
+  const order = Array.from({ length: count }, (_, i) => i)
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(rng() * (i + 1))
+    const temp = order[i]
+    order[i] = order[j]
+    order[j] = temp
+  }
+
+  const kinds: PlateKind[] = new Array(count)
+  for (let pos = 0; pos < count; pos++) {
+    kinds[order[pos]] = pos < continentals ? 'continental' : 'oceanic'
+  }
+  return kinds
+}
+
+export function assignVelocities(rng: () => number, count: number): PlateVelocity[] {
+  const velocities: PlateVelocity[] = []
+  for (let i = 0; i < count; i++) {
+    const angle = rng() * 2 * Math.PI
+    const speed = MIN_SPEED + rng() * (MAX_SPEED - MIN_SPEED)
+    velocities.push({
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+    })
+  }
+  return velocities
 }
 
 export function generatePlates(options: PlateOptions): PlateMap {
@@ -85,5 +130,9 @@ export function generatePlates(options: PlateOptions): PlateMap {
     }
   }
 
-  return { count, ids, sites }
+  const propsRng = createRng(seed ^ 0x7f4a7c15)
+  const kinds = assignKinds(propsRng, count)
+  const velocities = assignVelocities(propsRng, count)
+
+  return { count, ids, sites, kinds, velocities }
 }

@@ -47,6 +47,35 @@ describe('generatePlates', () => {
     expect(Math.max(...conteo) / plates.ids.data.length).toBeLessThan(0.6)
   })
 
+  it('reparte los tipos con al menos una continental y una oceánica', () => {
+    const diez = generatePlates({ ...options, count: 10 })
+    expect(diez.kinds.filter((k) => k === 'continental').length).toBe(4)
+
+    for (const count of [2, 3]) {
+      const kinds = generatePlates({ ...options, count }).kinds
+      expect(kinds).toContain('continental')
+      expect(kinds).toContain('oceanic')
+    }
+  })
+
+  it('cada placa tiene una rapidez entre 0.3 y 1', () => {
+    const plates = generatePlates({ ...options, count: 10 })
+    for (const { vx, vy } of plates.velocities) {
+      const speed = Math.hypot(vx, vy)
+      expect(speed).toBeGreaterThanOrEqual(0.3 - 1e-9)
+      expect(speed).toBeLessThanOrEqual(1 + 1e-9)
+    }
+  })
+
+  it('tipos y velocidades son deterministas y cambian con otra semilla', () => {
+    const a = generatePlates(options)
+    const b = generatePlates(options)
+    const c = generatePlates({ ...options, seed: 8 })
+    expect(a.kinds).toEqual(b.kinds)
+    expect(a.velocities).toEqual(b.velocities)
+    expect(a.velocities).not.toEqual(c.velocities)
+  })
+
   it('rechaza opciones inválidas con un error claro', () => {
     expect(() => generatePlates({ ...options, count: 1 })).toThrow(RangeError)
     expect(() => generatePlates({ ...options, count: 2.5 })).toThrow(RangeError)

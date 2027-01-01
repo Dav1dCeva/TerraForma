@@ -1,5 +1,5 @@
 import type { Grid } from '../core/grid'
-import type { PlateMap } from '../world/plates'
+import type { PlateKind, PlateMap, PlateSite, PlateVelocity } from '../world/plates'
 
 export function drawGrayscale(ctx: CanvasRenderingContext2D, grid: Grid): void {
   const image = ctx.createImageData(grid.width, grid.height)
@@ -65,9 +65,51 @@ function plateColor(id: number): [number, number, number] {
   return hslToRgb((id * 137.508) % 360, 0.6, 0.55)
 }
 
-export function drawPlates(ctx: CanvasRenderingContext2D, plates: PlateMap): void {
+function kindColor(id: number, kind: PlateKind): [number, number, number] {
+  const hue = kind === 'continental' ? 32 : 210
+  const lightness = 0.38 + ((id * 0.37) % 1) * 0.22
+  return hslToRgb(hue, 0.55, lightness)
+}
+
+function strokeArrows(
+  ctx: CanvasRenderingContext2D,
+  sites: PlateSite[],
+  velocities: PlateVelocity[],
+  color: string,
+  lineWidth: number,
+): void {
+  ctx.strokeStyle = color
+  ctx.lineWidth = lineWidth
+  for (let i = 0; i < sites.length; i++) {
+    const site = sites[i]
+    const { vx, vy } = velocities[i]
+    const tipX = site.x + vx * 70
+    const tipY = site.y + vy * 70
+    ctx.beginPath()
+    ctx.moveTo(site.x, site.y)
+    ctx.lineTo(tipX, tipY)
+    ctx.stroke()
+
+    const angle = Math.atan2(vy, vx)
+    for (const delta of [-0.45, 0.45]) {
+      const a = angle + delta
+      ctx.beginPath()
+      ctx.moveTo(tipX, tipY)
+      ctx.lineTo(tipX - Math.cos(a) * 11, tipY - Math.sin(a) * 11)
+      ctx.stroke()
+    }
+  }
+}
+
+export function drawPlates(
+  ctx: CanvasRenderingContext2D,
+  plates: PlateMap,
+  mode: 'id' | 'kind',
+): void {
   const { ids } = plates
-  const colors = Array.from({ length: plates.count }, (_, i) => plateColor(i))
+  const colors = Array.from({ length: plates.count }, (_, i) =>
+    mode === 'id' ? plateColor(i) : kindColor(i, plates.kinds[i]),
+  )
   const image = ctx.createImageData(ids.width, ids.height)
 
   for (let y = 0; y < ids.height; y++) {
@@ -81,6 +123,12 @@ export function drawPlates(ctx: CanvasRenderingContext2D, plates: PlateMap): voi
     }
   }
   ctx.putImageData(image, 0, 0)
+
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  strokeArrows(ctx, plates.sites, plates.velocities, '#000', 5)
+  strokeArrows(ctx, plates.sites, plates.velocities, '#fff', 2.5)
+
   ctx.fillStyle = '#fff'
   ctx.strokeStyle = '#000'
   ctx.lineWidth = 2

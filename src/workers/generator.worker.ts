@@ -22,6 +22,8 @@ self.onmessage = (event: MessageEvent<TerrainOptions>) => {
       plateIds,
       plateCount: world.plates.count,
       plateSites: world.plates.sites,
+      plateKinds: world.plates.kinds,
+      plateVelocities: world.plates.velocities,
       genMs: performance.now() - start,
     },
     [elevation.buffer as ArrayBuffer, plateIds.buffer as ArrayBuffer],

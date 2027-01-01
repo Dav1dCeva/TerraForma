@@ -45,7 +45,9 @@ function render(): number {
   if (!world) return 0
   return measure(() => {
     if (viewSelect!.value === 'plates') {
-      drawPlates(ctx!, world.plates)
+      drawPlates(ctx!, world.plates, 'id')
+    } else if (viewSelect!.value === 'plate-kinds') {
+      drawPlates(ctx!, world.plates, 'kind')
     } else {
       drawTerrain(ctx!, world.elevation, world.seaLevel, waterPalette, landPalette)
     }
@@ -95,7 +97,13 @@ function generate(): void {
 
     const plateIds = new Grid(width, height)
     plateIds.data.set(msg.plateIds)
-    world.plates = { count: msg.plateCount, ids: plateIds, sites: msg.plateSites }
+    world.plates = {
+      count: msg.plateCount,
+      ids: plateIds,
+      sites: msg.plateSites,
+      kinds: msg.plateKinds,
+      velocities: msg.plateVelocities,
+    }
 
     currentWorld = world
 

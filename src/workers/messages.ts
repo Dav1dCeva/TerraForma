@@ -1,4 +1,4 @@
-import type { PlateSite } from '../world/plates'
+import type { PlateKind, PlateSite, PlateVelocity } from '../world/plates'
 
 export interface ProgressMessage {
   type: 'progress'
@@ -12,6 +12,8 @@ export interface DoneMessage {
   plateIds: Float32Array
   plateCount: number
   plateSites: PlateSite[] 
+  plateKinds: PlateKind[]
+  plateVelocities: PlateVelocity[]
   genMs: number
 }
 

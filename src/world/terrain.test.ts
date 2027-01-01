@@ -56,6 +56,8 @@ describe('generateTerrain', () => {
     const world = generateTerrain(options)
     expect(world.plates.count).toBe(6)
     expect(world.plates.sites.length).toBe(6)
+    expect(world.plates.kinds.length).toBe(6)
+    expect(world.plates.velocities.length).toBe(6)
     expect(world.plates.ids.data.length).toBe(64 * 32)
   })
 })

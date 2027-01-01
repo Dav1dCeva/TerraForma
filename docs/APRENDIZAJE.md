@@ -144,3 +144,31 @@ Creamos el proyecto con Vite y pintamos un degradado píxel a píxel en un canva
 
 ### Cómo probar que funciona
 npm run dev y abrir http://localhost:5173.
+
+## Tarea 2.1: Placas tectónicas con Voronoi (2027-01-01)
+
+### Qué hicimos
+Dividimos el mundo en placas tectónicas: se eligen varios centros al azar y cada celda del mapa pertenece a la placa cuyo centro está más cerca. Las fronteras se deforman con ruido Perlin para que no se vean como polígonos perfectos.
+
+### Conceptos nuevos
+- **Voronoi**: imagina varios postes de luz en un campo. Cada punto del campo pertenece al poste que más cerca le queda. Las líneas entre dos zonas son los puntos que están **a la misma distancia de dos centros** (la mediatriz entre ellos); por eso, sin deformar, los bordes son rectas.
+- **Deformación con Perlin**: antes de preguntar "¿qué centro está más cerca?", desplazamos un poco cada punto con ruido. Es como mirar el campo a través de un vidrio ondulado: las fronteras rectas se vuelven orgánicas, pero siguen siendo continuas.
+- **Generador propio para las placas (`seed ^ constante`)**: los centros y el ruido de deformación usan sus propios RNG derivados de la semilla. Si compartieran el RNG del terreno, agregar o quitar llamadas en una parte cambiaría los números de la otra y movería todo el mundo. Con semillas separadas, cada parte es independiente y reproducible: tocamos placas sin alterar el terreno, y al revés.
+
+### Cómo probar que funciona
+Cambiar la semilla: cambian los centros y las fronteras. Volver a la misma semilla: las placas salen idénticas. Con la vista "Vista: placas" se ven las regiones de un color distinto por placa.
+
+## Tarea 2.2: Tipo y movimiento de las placas (2027-01-01)
+
+### Qué hicimos
+Cada placa ahora tiene un tipo (`continental` u `oceanic`), una velocidad (`vx`, `vy`) y se dibuja una flecha que indica hacia dónde se mueve. Añadimos la vista "Vista: placas por tipo" (arena = continental, azul = oceánica).
+
+### Conceptos nuevos
+- **Continental vs oceánica**: una placa continental es "tierra firme" (corteza gruesa y ligera) y una oceánica es "fondo marino" (más delgada y densa). Las usaremos más adelante para decidir dónde hay cordilleras o fosas.
+- **El 40 %**: aproximadamente el 40 % de las placas son continentales, como repartir cartas y decir "las primeras cuatro son de tierra". Se redondea con `max(1, min(count - 1, round(count * 0.4)))` para que **siempre haya al menos una de cada tipo** (aunque haya solo 2 placas).
+- **El vector velocidad**: `vx = cos(ángulo) * rapidez`, `vy = sin(ángulo) * rapidez`. Ejemplo: ángulo 40° y rapidez 0.8 → `vx = cos(40°) × 0.8 = 0.61`, `vy = sin(40°) × 0.8 = 0.51`. En el mapa la **y crece hacia abajo**, igual que en el canvas, así que un `vy` positivo mueve la flecha hacia abajo.
+- **Tercer generador (`propsRng`)**: los tipos y las velocidades salen de `createRng(seed ^ 0x7f4a7c15)`. Al ser un generador aparte, las fronteras de la tarea 2.1 no cambian ni un píxel, y las propiedades se pueden reproducir por separado. Además se llama primero a tipos y luego a velocidades con el mismo `propsRng`: el orden es parte del determinismo.
+
+### Cómo probar que funciona
+- `npm test`: 50 pruebas pasando (incluye tipos, rapidez entre 0.3 y 1, determinismo y fronteras intactas).
+- En la web, elegir "Vista: placas por tipo": colores arena/azul, flechas de movimiento y puntos blancos en los centros. Cambiar de vista no regenera el mundo.
