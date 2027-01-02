@@ -260,3 +260,27 @@ Combinamos el mapa tectónico (que sabe de continentes y bordes, pero es plano y
 ### Cómo probar que funciona
 - `npm test`: 68 pruebas pasando; las nuevas comprueban que con peso 0 cambiar `plateCount` no cambia la elevación y con 0.7 sí, el porcentaje de tierra con 0.7, el rango [0,1], validación y determinismo con 0 y 1.
 - En la web: con "Tectónica %" en 0 se ve el terreno antiguo de la 2.4; en 70 se ven continentes con costas naturales y relieve; en 100 solo los bloques tectónicos.
+
+## Tarea 2.6: Erosión térmica (2027-01-01)
+
+### Qué hicimos
+Simulamos derrumbes en las pendientes demasiado empinadas. Después de mezclar tectónica y ruido y normalizar, corremos `thermalErosion` un número configurable de iteraciones (por defecto 20), normalizamos otra vez (porque la erosión recorta las cimas) y recién entonces calculamos el nivel del mar. Añadimos el campo "Erosión" (0 a 200) en la página.
+
+### Conceptos nuevos
+- **Analogía de la pila de arena**: si apilas arena en un solo punto, los granos ruedan hacia abajo hasta que la pendiente deja de ser demasiado empinada. En el mapa pasa igual: si una celda es más alta que una vecina en más de un cierto límite, parte del material "rueda" hacia las celdas más bajas que la rodean.
+- **El talud (`TALUS = 0.01`)**: es la diferencia máxima de altura entre celdas vecinas que se considera estable. Si `diferencia > talus`, hay derrumbe; el "exceso" es `diferencia - talus`, o sea, lo que sobra por encima del límite.
+- **Ejemplo numérico**: dos celdas `[9, 1]`, con `talus = 2` y `strength = 0.5`. La diferencia es `8 > 2`, sobra `6`. Se mueve `total = 0.5 × (8 − 2) = 3`. La celda alta pierde 3 y la baja gana 3: queda `[6, 4]`. La nueva diferencia es 2, justo el talud, así que ya no se derrumba más.
+- **Reparto entre varios receptores**: si una celda tiene varias vecinas más bajas, se reparte el material de forma proporcional al exceso de cada una (`exceso / sumaExcesos`), así las más hundidas reciben más.
+- **Por qué doble búfer (sin dirección preferida)**: si moviéramos el material al instante celda por celda, la primera esquina que recorre el bucle siempre se beneficiaría más y el resultado dependería del orden de recorrido (se verían "direcciones preferidas"). En vez de eso, cada iteración lee las alturas originales, anota todos los cambios en un `delta` separado y al final suma `delta` a todas las alturas. Es como planear todos los movimientos en papel antes de mover nada.
+- **Por qué se conserva la masa**: todo lo que pierde una celda lo ganan sus vecinas (lo que se resta de `delta[i]` se reparte íntegro entre los receptores, sumando exactamente `1`). La suma total de alturas queda casi igual; la pequeña diferencia es solo el redondeo de `Float32`.
+- **Convergencia**: repetir iteraciones va bajando las pendientes hasta que casi todas quedan cerca del talud. La prueba del pico usa 500 iteraciones con `talus = 0.1` y exige que la pendiente máxima quede a menos de `0.01` del talud.
+- **Progreso**: el ruido ocupa el tramo 0–0.7 y la erosión el tramo 0.7–0.95, así la barra de progreso siempre sube y nunca llega a 1.
+
+### Decisiones y detalles
+- `thermalErosion` valida `iterations` entero ≥ 0, `talus > 0` y `strength` en [0,1]; con `iterations = 0` no toca nada. Recibe un callback opcional de progreso que se llama una vez por iteración.
+- En `terrain.ts` la segunda normalización solo se hace si `erosionIterations > 0`; con 0 el resultado es idéntico al de la tarea 2.5.
+- `erosionIterations` debe ser entero entre 0 y 200; si no, `RangeError`. En la web se redondea y limita; si el campo no es número se usa 20.
+
+### Cómo probar que funciona
+- `npm test`: 75 pruebas pasando; `erosion.test.ts` revisa conservación de masa, pico que baja y se extiende, pendiente máxima cerca del talud, plano/rampa intactos, iteraciones 0, determinismo y argumentos inválidos.
+- En la web: con "Erosión" en 0 se ve el terreno de la 2.5; con 20 las cimas y bordes abruptos se suavizan un poco.

@@ -11,6 +11,7 @@ const options: TerrainOptions = {
   scale: 16,
   plateCount: 6,
   tectonicWeight: 0.7,
+  erosionIterations: 20,
 }
 
 describe('generateTerrain', () => {
@@ -111,5 +112,24 @@ describe('generateTerrain', () => {
       expect(a.elevation.data).toEqual(b.elevation.data)
       expect(a.seaLevel).toBe(b.seaLevel)
     }
+  })
+
+  it('con erosion 0 y 20 la elevación cambia; con 20 cumple el porcentaje y el rango', () => {
+    const withoutErosion = generateTerrain({ ...options, erosionIterations: 0 })
+    const eroded = generateTerrain({ ...options, erosionIterations: 20 })
+    expect(eroded.elevation.data).not.toEqual(withoutErosion.elevation.data)
+
+    let land = 0
+    for (const value of eroded.elevation.data) {
+      expect(value).toBeGreaterThanOrEqual(0)
+      expect(value).toBeLessThanOrEqual(1)
+      if (value >= eroded.seaLevel) land++
+    }
+    expect(land / eroded.elevation.data.length).toBeCloseTo(0.3, 1)
+  })
+
+  it('rechaza erosionIterations inválidas', () => {
+    expect(() => generateTerrain({ ...options, erosionIterations: -1 })).toThrow(RangeError)
+    expect(() => generateTerrain({ ...options, erosionIterations: 1.5 })).toThrow(RangeError)
   })
 })
