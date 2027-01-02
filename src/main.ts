@@ -16,13 +16,14 @@ const landInput = document.querySelector<HTMLInputElement>('#land')
 const platesInput = document.querySelector<HTMLInputElement>('#plates')
 const tectonicInput = document.querySelector<HTMLInputElement>('#tectonic')
 const erosionInput = document.querySelector<HTMLInputElement>('#erosion')
+const rainInput = document.querySelector<HTMLInputElement>('#rain')
 const viewSelect = document.querySelector<HTMLSelectElement>('#view')
 const button = document.querySelector<HTMLButtonElement>('#generate')
 const stats = document.querySelector<HTMLParagraphElement>('#stats')
 const progress = document.querySelector<HTMLProgressElement>('#progress')
 if (
   !canvas || !input || !select || !octavesInput || !landInput || !platesInput ||
-  !tectonicInput || !erosionInput || !viewSelect || !button || !stats || !progress
+  !tectonicInput || !erosionInput || !rainInput || !viewSelect || !button || !stats || !progress
 ) {
   throw new Error('Falta un elemento en el HTML')
 }
@@ -78,6 +79,11 @@ function generate(): void {
   const erosionIterations = Number.isFinite(rawErosion)
     ? Math.max(0, Math.min(200, Math.round(rawErosion)))
     : 20
+  const rainText = rainInput!.value.trim()
+  const rawRain = rainText === '' ? Number.NaN : Number(rainText)
+  const rainThousands = Number.isFinite(rawRain)
+    ? Math.max(0, Math.min(500, Math.round(rawRain)))
+    : 100
   const options: TerrainOptions = {
     seed,
     width,
@@ -89,6 +95,7 @@ function generate(): void {
     plateCount: Math.max(2, Math.min(40, Math.round(Number(platesInput!.value)) || 10)),
     tectonicWeight: tectonicPercent / 100,
     erosionIterations,
+    rainDrops: rainThousands * 1000,
   }
 
   const current = new Worker(new URL('./workers/generator.worker.ts', import.meta.url), {
@@ -177,6 +184,7 @@ landInput.addEventListener('change', generate)
 platesInput.addEventListener('change', generate)
 tectonicInput.addEventListener('change', generate)
 erosionInput.addEventListener('change', generate)
+rainInput.addEventListener('change', generate)
 viewSelect.addEventListener('change', () => {
   if (currentWorld) updateStats(render())
 })

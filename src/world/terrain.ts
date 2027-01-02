@@ -5,13 +5,14 @@ import { World } from './world'
 import { generatePlates } from './plates'
 import { generateBoundaries } from './boundaries'
 import { generateTectonics } from './tectonics'
-import { thermalErosion } from './erosion'
+import { hydraulicErosion, thermalErosion } from './erosion'
 
 // Diferencia de altura por celda a partir de la cual hay derrumbe.
 export const TALUS = 0.01
 
-const NOISE_PROGRESS_END = 0.7
-const EROSION_PROGRESS_END = 0.95
+const NOISE_PROGRESS_END = 0.5
+const HYDRAULIC_PROGRESS_END = 0.8
+const THERMAL_PROGRESS_END = 0.95
 
 export interface TerrainOptions {
   seed: number
@@ -24,6 +25,7 @@ export interface TerrainOptions {
   plateCount: number 
   tectonicWeight: number
   erosionIterations: number
+  rainDrops: number
 }
 
 export function generateTerrain(
@@ -41,6 +43,7 @@ export function generateTerrain(
     plateCount,
     tectonicWeight,
     erosionIterations,
+    rainDrops,
   } = options
 
   if (width <= 0 || height <= 0) throw new RangeError('width y height deben ser mayores que 0')
@@ -56,6 +59,9 @@ export function generateTerrain(
   }
   if (!Number.isInteger(erosionIterations) || erosionIterations < 0 || erosionIterations > 200) {
     throw new RangeError('erosionIterations debe ser un entero entre 0 y 200')
+  }
+  if (!Number.isInteger(rainDrops) || rainDrops < 0 || rainDrops > 1000000) {
+    throw new RangeError('rainDrops debe ser un entero entre 0 y 1000000')
   }
 
   const base = noiseType === 'perlin' ? createPerlinNoise(seed) : createValueNoise(seed)
@@ -81,14 +87,21 @@ export function generateTerrain(
       tectonicWeight * world.tectonics.data[i] + (1 - tectonicWeight) * noise.data[i]
   }
   world.elevation.normalize()
-  thermalErosion(world.elevation, erosionIterations, TALUS, 0.5, (fraction) => {
+  hydraulicErosion(world.elevation, rainDrops, seed, (fraction) => {
     if (onProgress) {
       onProgress(
-        NOISE_PROGRESS_END + fraction * (EROSION_PROGRESS_END - NOISE_PROGRESS_END),
+        NOISE_PROGRESS_END + fraction * (HYDRAULIC_PROGRESS_END - NOISE_PROGRESS_END),
       )
     }
   })
-  if (erosionIterations > 0) world.elevation.normalize()
+  thermalErosion(world.elevation, erosionIterations, TALUS, 0.5, (fraction) => {
+    if (onProgress) {
+      onProgress(
+        HYDRAULIC_PROGRESS_END + fraction * (THERMAL_PROGRESS_END - HYDRAULIC_PROGRESS_END),
+      )
+    }
+  })
+  if (rainDrops > 0 || erosionIterations > 0) world.elevation.normalize()
   world.seaLevel = world.elevation.quantile(1 - landPercent / 100)
 
   return world

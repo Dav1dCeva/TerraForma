@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { Grid } from '../core/grid'
-import { thermalErosion } from './erosion'
+import { hydraulicErosion, thermalErosion } from './erosion'
 
 function makeGrid(width: number, height: number, fill = 0): Grid {
   const grid = new Grid(width, height)
@@ -30,6 +30,19 @@ function sum(grid: Grid): number {
   let total = 0
   for (const value of grid.data) total += value
   return total
+}
+
+function makeCone(size = 64): Grid {
+  const grid = new Grid(size, size)
+  const center = (size - 1) / 2
+  const radius = size / 3
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dist = Math.sqrt((x - center) ** 2 + (y - center) ** 2)
+      grid.set(x, y, Math.max(0, 1 - dist / radius))
+    }
+  }
+  return grid
 }
 
 describe('thermalErosion', () => {
@@ -99,5 +112,48 @@ describe('thermalErosion', () => {
     expect(() => thermalErosion(grid, 1.5, 0.1)).toThrow(RangeError)
     expect(() => thermalErosion(grid, 1, 0)).toThrow(RangeError)
     expect(() => thermalErosion(grid, 1, 0.1, 2)).toThrow(RangeError)
+  })
+})
+
+describe('hydraulicErosion', () => {
+  it('es determinista con la misma semilla y cambia con otra', () => {
+    const a = makeCone(64)
+    const b = makeCone(64)
+    const c = makeCone(64)
+    hydraulicErosion(a, 500, 123)
+    hydraulicErosion(b, 500, 123)
+    hydraulicErosion(c, 500, 456)
+    expect(a.data).toEqual(b.data)
+    expect(a.data).not.toEqual(c.data)
+  })
+
+  it('con 0 gotas no cambia nada', () => {
+    const grid = makeCone(64)
+    const before = grid.data.slice()
+    hydraulicErosion(grid, 0, 123)
+    expect(grid.data).toEqual(before)
+  })
+
+  it('en una montaña cónica la cima baja y no hay NaN', () => {
+    const grid = makeCone(64)
+    const peakBefore = grid.get(31, 31)
+    hydraulicErosion(grid, 5000, 123)
+    expect(grid.get(31, 31)).toBeLessThan(peakBefore)
+    for (const value of grid.data) expect(Number.isFinite(value)).toBe(true)
+  })
+
+  it('conserva la masa total dentro del 2 %', () => {
+    const grid = makeCone(64)
+    const before = sum(grid)
+    hydraulicErosion(grid, 2000, 123)
+    const after = sum(grid)
+    expect(Math.abs(after - before)).toBeLessThan(before * 0.02)
+  })
+
+  it('rechaza argumentos invalidos con RangeError', () => {
+    const grid = makeCone(8)
+    expect(() => hydraulicErosion(grid, -1, 123)).toThrow(RangeError)
+    expect(() => hydraulicErosion(grid, 1.5, 123)).toThrow(RangeError)
+    expect(() => hydraulicErosion(grid, 10, Number.NaN)).toThrow(RangeError)
   })
 })

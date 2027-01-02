@@ -284,3 +284,33 @@ Simulamos derrumbes en las pendientes demasiado empinadas. Después de mezclar t
 ### Cómo probar que funciona
 - `npm test`: 75 pruebas pasando; `erosion.test.ts` revisa conservación de masa, pico que baja y se extiende, pendiente máxima cerca del talud, plano/rampa intactos, iteraciones 0, determinismo y argumentos inválidos.
 - En la web: con "Erosión" en 0 se ve el terreno de la 2.5; con 20 las cimas y bordes abruptos se suavizan un poco.
+
+## Tarea 2.7: Erosión hidráulica con gotas (2027-01-02)
+
+### Qué hicimos
+Simulamos gotas de lluvia que ruedan por el mapa, arrancan sedimento en las pendientes y lo depositan cuando pierden velocidad o capacidad de carga. La función `hydraulicErosion(grid, drops, seed, onProgress?)` está en `src/world/erosion.ts`; se ejecuta antes de la erosión térmica para que el agua abra primero los cauces y los derrumbes terminen de suavizar lo que quede demasiado empinado. Añadimos el campo "Gotas (miles)" en la web: por defecto 100 (100 000 gotas), rango 0 a 500 (hasta 500 000 gotas).
+
+### Conceptos nuevos
+- **Analogía**: una gota de agua es una canica que baja por una ladera de arena. Si la pendiente es fuerte, la canica gana velocidad y puede llevar más arena; si llega a una zona plana, frena y suelta la arena que cargaba. Si sube, también suelta material.
+- **Capacidad de carga**: `capacidad = max(-deltaH, MIN_SLOPE) × speed × water × CAPACITY_FACTOR`. Cuanto más baja la altura en el paso (`-deltaH`) y más rápido o con más agua va la gota, más sedimento puede llevar.
+- **Erosión y depósito**:
+  - Si `sedimento > capacidad` o la gota sube (`deltaH > 0`), deposita. Al subir suelta `min(deltaH, sedimento)`; por exceso de carga suelta `(sedimento - capacidad) × DEPOSIT_RATE`.
+  - Si no, erosiona `min((capacidad - sedimento) × ERODE_RATE, -deltaH)`.
+- **Ejemplo numérico con las constantes finales** (`CAPACITY_FACTOR = 1`): si la altura baja de 0.50 a 0.48, `deltaH = -0.02`, la capacidad es `0.02 × 1 × 1 × 1 = 0.02` y, sin sedimento, erosiona `min(0.02 × 0.3, 0.02) = 0.006`. Si lleva sedimento 0.05 y la capacidad es 0.03, deposita `(0.05 - 0.03) × 0.3 = 0.006`.
+- **Inercia y dirección**: la dirección se mezcla con la anterior (`INERTIA = 0.05`) para que la gota no zigzaguee de golpe; si la pendiente es completamente plana, elige un ángulo aleatorio con el RNG con semilla.
+- **Pincel de erosión**: al erosionar no se resta todo de una sola celda, sino de un disco de radio `BRUSH_RADIUS = 3` repartido en forma de cono (peso `1 - distancia / radio`). Así se forman cauces suaves y no agujeros de una celda. Los pesos del disco se precalculan una vez y suman 1; cerca de los bordes se renormalizan solo los vecinos válidos para no crear ni destruir masa.
+- **Gotas que salen del mapa**: se descarta su sedimento; es la única pérdida de masa permitida por el algoritmo. Las que terminan dentro (por vida máxima o velocidad casi cero) depositan lo que llevan.
+
+### Decisiones y detalles
+- Constantes finales: `INERTIA = 0.05`, `CAPACITY_FACTOR = 1`, `MIN_SLOPE = 0.01`, `ERODE_RATE = 0.3`, `DEPOSIT_RATE = 0.3`, `EVAPORATION = 0.01`, `GRAVITY = 4`, `MAX_LIFETIME = 30`, `BRUSH_RADIUS = 3`.
+- Ajustamos `CAPACITY_FACTOR` de 4 a 1 después de medir: con 4, un acantilado de placa muy alto permite erosionar de golpe casi toda la caída y genera picos de cambio de hasta 0.76; con 1 el máximo baja a 0.35 y el efecto sigue siendo visible. Es como ponerle un límite más razonable a la arena que puede cargar una gota.
+- `rainDrops` debe ser entero entre 0 y 1 000 000; con 0 la función no toca nada y el terreno es idéntico al de la 2.6. `seed` debe ser finito; las gotas usan `createRng(seed ^ 0x3a9d5c27)`.
+- El orden del pipeline es: mezcla → normalizar → `hydraulicErosion` → `thermalErosion` → normalizar si `rainDrops > 0 || erosionIterations > 0` → nivel del mar por cuantil.
+- Progreso: ruido 0–0.5, hidráulica 0.5–0.8, térmica 0.8–0.95. El callback de hidráulica se llama cada 1000 gotas o en la última.
+- Validación en `terrain.ts`: `rainDrops` fuera de rango lanza `RangeError`; en la web se redondea y limita entre 0 y 500 mil, y si el campo está vacío o no es número se usa 100 mil.
+
+### Cómo probar que funciona
+- `npm test`: 82 pruebas pasando; `erosion.test.ts` añade determinismo, 0 gotas no cambia, una cima de cono baja sin NaN, conservación de masa con tolerancia del 2 % de la suma total (2000 gotas) y argumentos inválidos; `terrain.test.ts` comprueba que `rainDrops` 0 y 2000 cambian la elevación, que con 2000 se cumple el porcentaje de tierra y el rango [0,1], y que los valores inválidos lanzan `RangeError`.
+- Medición con la configuración "David" (1024x512, 100 000 gotas): 751.74 ms en la prueba de Node/Vitest; cambio medio absoluto 0.002725, máximo 0.347157 y 70.67 % de celdas cambian más de 0.001. El resultado final mantiene 35.00 % de tierra, sin NaN ni valores fuera de [0,1], con `seaLevel = 0.6615642`.
+- Seguridad de la tarea anterior: con `rainDrops = 0` los checksums son los mismos de la 2.6 (`elev=ababe73d`, `sea=0.6661362`, `ids=fb9baa25`, `btypes=e08da5a5`, `bstr=bd30b907`, `tect=1e5c3b32`).
+- En la web: subir "Gotas (miles)" a 100 o 300 y regenerar; se ven valles más marcados sin que la página se congele (la generación corre en el worker).

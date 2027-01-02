@@ -12,6 +12,7 @@ const options: TerrainOptions = {
   plateCount: 6,
   tectonicWeight: 0.7,
   erosionIterations: 20,
+  rainDrops: 2000,
 }
 
 describe('generateTerrain', () => {
@@ -131,5 +132,24 @@ describe('generateTerrain', () => {
   it('rechaza erosionIterations inválidas', () => {
     expect(() => generateTerrain({ ...options, erosionIterations: -1 })).toThrow(RangeError)
     expect(() => generateTerrain({ ...options, erosionIterations: 1.5 })).toThrow(RangeError)
+  })
+
+  it('con rainDrops 0 y 2000 la elevación cambia; con 2000 cumple el porcentaje y el rango', () => {
+    const withoutRain = generateTerrain({ ...options, rainDrops: 0 })
+    const withRain = generateTerrain({ ...options, rainDrops: 2000 })
+    expect(withRain.elevation.data).not.toEqual(withoutRain.elevation.data)
+
+    let land = 0
+    for (const value of withRain.elevation.data) {
+      expect(value).toBeGreaterThanOrEqual(0)
+      expect(value).toBeLessThanOrEqual(1)
+      if (value >= withRain.seaLevel) land++
+    }
+    expect(land / withRain.elevation.data.length).toBeCloseTo(0.3, 1)
+  })
+
+  it('rechaza rainDrops inválidas', () => {
+    expect(() => generateTerrain({ ...options, rainDrops: -1 })).toThrow(RangeError)
+    expect(() => generateTerrain({ ...options, rainDrops: 1.5 })).toThrow(RangeError)
   })
 })
