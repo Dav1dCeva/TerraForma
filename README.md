@@ -55,7 +55,7 @@ Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y 
 - [x] **2.2** Propiedades de cada placa: tipo (continental u oceánica) y vector de movimiento. Capa visual de placas.
 - [x] **2.3** Detectar bordes entre placas y clasificarlos (convergente, divergente, transformante).
 - [x] **2.4** Altura base por tipo de placa y relieve en los bordes (cordilleras, fosas, dorsales).
-- [ ] **2.5** Mezclar el relieve tectónico con fBm para que se vea natural.
+- [x] **2.5** Mezclar el relieve tectónico con fBm para que se vea natural.
 - [ ] **2.6** Erosión térmica simple (los taludes muy empinados se desmoronan).
 - [ ] **2.7** Erosión hidráulica por gotas en TypeScript.
 - [ ] **2.8** Mini-fase Rust: instalar Rust y `wasm-pack`, y llamar a un "hola mundo" WASM desde TypeScript.

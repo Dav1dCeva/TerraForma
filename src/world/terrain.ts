@@ -1,5 +1,6 @@
 import { createValueNoise, createPerlinNoise } from '../core/noise'
 import { createFbm } from '../core/fbm'
+import { Grid } from '../core/grid'
 import { World } from './world'
 import { generatePlates } from './plates'
 import { generateBoundaries } from './boundaries'
@@ -14,13 +15,15 @@ export interface TerrainOptions {
   landPercent: number 
   scale: number
   plateCount: number 
+  tectonicWeight: number
 }
 
 export function generateTerrain(
   options: TerrainOptions,
   onProgress?: (fraction: number) => void,
 ): World {
-  const { seed, width, height, noiseType, octaves, landPercent, scale, plateCount } = options
+  const { seed, width, height, noiseType, octaves, landPercent, scale, plateCount, tectonicWeight } =
+    options
 
   if (width <= 0 || height <= 0) throw new RangeError('width y height deben ser mayores que 0')
   if (scale <= 0) throw new RangeError('scale debe ser mayor que 0')
@@ -30,25 +33,34 @@ export function generateTerrain(
   if (landPercent <= 0 || landPercent >= 100) {
     throw new RangeError('landPercent debe estar entre 0 y 100, sin incluirlos')
   }
+  if (!Number.isFinite(tectonicWeight) || tectonicWeight < 0 || tectonicWeight > 1) {
+    throw new RangeError('tectonicWeight debe estar entre 0 y 1')
+  }
 
   const base = noiseType === 'perlin' ? createPerlinNoise(seed) : createValueNoise(seed)
-  const noise = createFbm(base, { octaves, lacunarity: 2, persistence: 0.5 })
-  const world = new World(width, height, seed)
+  const fbm = createFbm(base, { octaves, lacunarity: 2, persistence: 0.5 })
+  const noise = new Grid(width, height)
 
   for (let y = 0; y < height; y++) {
     for (let x = 0; x < width; x++) {
-      world.elevation.set(x, y, noise(x / scale, y / scale))
+      noise.set(x, y, fbm(x / scale, y / scale))
     }
     if (onProgress && y % 16 === 0) onProgress(y / height)
   }
+  noise.normalize()
 
-  world.elevation.normalize()
-  world.seaLevel = world.elevation.quantile(1 - landPercent / 100)
-
+  const world = new World(width, height, seed)
   world.plates = generatePlates({ seed, width, height, count: plateCount })
   world.boundaries = generateBoundaries(world.plates)
   world.tectonics = generateTectonics(world.plates, world.boundaries)
   world.tectonicSeaLevel = world.tectonics.quantile(1 - landPercent / 100)
+
+  for (let i = 0; i < world.elevation.data.length; i++) {
+    world.elevation.data[i] =
+      tectonicWeight * world.tectonics.data[i] + (1 - tectonicWeight) * noise.data[i]
+  }
+  world.elevation.normalize()
+  world.seaLevel = world.elevation.quantile(1 - landPercent / 100)
 
   return world
 }

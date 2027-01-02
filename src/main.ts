@@ -14,13 +14,14 @@ const select = document.querySelector<HTMLSelectElement>('#noise')
 const octavesInput = document.querySelector<HTMLInputElement>('#octaves')
 const landInput = document.querySelector<HTMLInputElement>('#land')
 const platesInput = document.querySelector<HTMLInputElement>('#plates')
+const tectonicInput = document.querySelector<HTMLInputElement>('#tectonic')
 const viewSelect = document.querySelector<HTMLSelectElement>('#view')
 const button = document.querySelector<HTMLButtonElement>('#generate')
 const stats = document.querySelector<HTMLParagraphElement>('#stats')
 const progress = document.querySelector<HTMLProgressElement>('#progress')
 if (
   !canvas || !input || !select || !octavesInput || !landInput || !platesInput ||
-  !viewSelect || !button || !stats || !progress
+  !tectonicInput || !viewSelect || !button || !stats || !progress
 ) {
   throw new Error('Falta un elemento en el HTML')
 }
@@ -66,6 +67,11 @@ function generate(): void {
   worker?.terminate()
 
   const seed = hashString(input!.value)
+  const tectonicText = tectonicInput!.value.trim()
+  const rawTectonic = tectonicText === '' ? Number.NaN : Number(tectonicText)
+  const tectonicPercent = Number.isFinite(rawTectonic)
+    ? Math.max(0, Math.min(100, Math.round(rawTectonic)))
+    : 70
   const options: TerrainOptions = {
     seed,
     width,
@@ -75,6 +81,7 @@ function generate(): void {
     landPercent: Math.max(1, Math.min(99, Number(landInput!.value) || 35)),
     scale: SCALE,
     plateCount: Math.max(2, Math.min(40, Math.round(Number(platesInput!.value)) || 10)),
+    tectonicWeight: tectonicPercent / 100,
   }
 
   const current = new Worker(new URL('./workers/generator.worker.ts', import.meta.url), {
@@ -161,6 +168,7 @@ select.addEventListener('change', generate)
 octavesInput.addEventListener('change', generate)
 landInput.addEventListener('change', generate)
 platesInput.addEventListener('change', generate)
+tectonicInput.addEventListener('change', generate)
 viewSelect.addEventListener('change', () => {
   if (currentWorld) updateStats(render())
 })

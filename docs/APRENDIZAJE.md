@@ -234,3 +234,29 @@ Creamos el mapa `tectonics`: cada placa parte de una altura según su tipo (cont
 ### Cómo probar que funciona
 - `npm test`: 64 pruebas pasando; `tectonics.test.ts` arma un mapa 32x8 y prueba base sin bordes, choque cont-cont, choque cont-oceánica (cordillera + fosa), transformante, caída con la distancia, rango [0,1] y determinismo.
 - En la web, elegir "Vista: tectónica": se ven manchas altas continentales, cuencas oceánicas y cordilleras/fosas en los bordes.
+
+## Tarea 2.5: Mezcla de tectónica y ruido (2027-01-01)
+
+### Qué hicimos
+Combinamos el mapa tectónico (que sabe de continentes y bordes, pero es plano y "cuadrado") con el ruido fBm (que tiene detalle orgánico, pero no sabe dónde hay continentes) usando un peso configurable `tectonicWeight` entre 0 y 1. Por defecto se usa 0.7 (70 % tectónica, 30 % ruido). La mezcla se normaliza y sobre ella se calcula el nivel del mar por cuantil, igual que antes.
+
+### Conceptos nuevos
+- **Por qué hace falta**: la tectónica es como un mapa de bloques de plastilina: marca bien qué zona es continente y cuál océano, pero es lisa y aburrida (todo un continente a 0.55 exacto). El ruido es como una textura orgánica, pero si se usa solo no sabe de placas: puede poner una montaña en mitad del océano. Juntos, uno pone la "estructura" y el otro el "detalle".
+- **Fórmula de mezcla**: `elevación = w × tectónica + (1 − w) × ruido`. `w` es el peso de la tectónica (`tectonicWeight`). Si `w = 0.7`, 70 % tectónica y 30 % ruido.
+- **Ejemplo numérico** (con `w = 0.7`):
+  - Continental (0.55) con ruido bajo (0.20): `0.7 × 0.55 + 0.3 × 0.20 = 0.385 + 0.06 = 0.445`.
+  - Oceánico (0.25) con ruido alto (0.90): `0.7 × 0.25 + 0.3 × 0.90 = 0.175 + 0.27 = 0.445`.
+  - ¡Quedan a la misma altura! Ese es el truco: donde el ruido es muy alto en el océano nace una **isla** o un continente, y donde el ruido es muy bajo en tierra aparecen mares interiores/hundimientos. La mezcla rompe la línea recta entre 0.25 y 0.55 y hace costas naturales.
+- **Qué pasa con peso 0**: la tectónica se multiplica por 0 y queda solo el ruido normalizado, es decir, el terreno exacto de la tarea 2.4 (misma elevación y mismo nivel del mar). Sirve como prueba de seguridad de que la mezcla no rompió lo anterior.
+- **Qué pasa con peso 1**: queda solo la tectónica, sin detalle de ruido; se ven los bloques planos con sus bordes, pero se pierde la naturalidad.
+- **Por qué se normaliza de nuevo antes del nivel del mar**: la media ponderada de dos valores en [0,1] suele quedarse en un rango más estrecho (no llega ni a 0 ni a 1). Si no normalizáramos, la paleta y el cuantil estarían comprimidos y el porcentaje de tierra no se cumpliría bien. Normalizar es "estirar" el rango a [0,1] para aprovecharlo entero. Después se calcula `seaLevel = quantile(1 − landPercent/100)` sobre esa elevación mezclada.
+- **Validación**: `tectonicWeight` debe ser un número finito entre 0 y 1; si no, se lanza `RangeError`.
+
+### Decisiones y detalles
+- El ruido fBm se guarda en un `Grid` local `noise`, normalizado; las placas, bordes y tectónica usan exactamente los mismos generadores que en la 2.4.
+- En la web aparece el campo "Tectónica %" (0 a 100, por defecto 70). Se redondea y limita a 0–100; si no es número se usa 70. Cambiarlo regenera el mundo como Octavas o Tierra %.
+- El progreso se sigue emitiendo durante el bucle de ruido, con fracciones crecientes y menores que 1 (la prueba existente lo verifica).
+
+### Cómo probar que funciona
+- `npm test`: 68 pruebas pasando; las nuevas comprueban que con peso 0 cambiar `plateCount` no cambia la elevación y con 0.7 sí, el porcentaje de tierra con 0.7, el rango [0,1], validación y determinismo con 0 y 1.
+- En la web: con "Tectónica %" en 0 se ve el terreno antiguo de la 2.4; en 70 se ven continentes con costas naturales y relieve; en 100 solo los bloques tectónicos.

@@ -10,6 +10,7 @@ const options: TerrainOptions = {
   landPercent: 30,
   scale: 16,
   plateCount: 6,
+  tectonicWeight: 0.7,
 }
 
 describe('generateTerrain', () => {
@@ -72,5 +73,43 @@ describe('generateTerrain', () => {
     expect(world.tectonics.data.length).toBe(64 * 32)
     expect(world.tectonicSeaLevel).toBeGreaterThanOrEqual(0)
     expect(world.tectonicSeaLevel).toBeLessThanOrEqual(1)
+  })
+
+  it('con tectonicWeight 0 las placas no afectan la elevación; con 0.7 sí', () => {
+    const zeroA = generateTerrain({ ...options, tectonicWeight: 0, plateCount: 6 })
+    const zeroB = generateTerrain({ ...options, tectonicWeight: 0, plateCount: 10 })
+    expect(zeroA.elevation.data).toEqual(zeroB.elevation.data)
+    expect(zeroA.seaLevel).toBe(zeroB.seaLevel)
+
+    const mixedA = generateTerrain({ ...options, tectonicWeight: 0.7, plateCount: 6 })
+    const mixedB = generateTerrain({ ...options, tectonicWeight: 0.7, plateCount: 10 })
+    expect(mixedA.elevation.data).not.toEqual(mixedB.elevation.data)
+  })
+
+  it('con tectonicWeight 0.7 cumple el porcentaje de tierra y queda en [0,1]', () => {
+    const world = generateTerrain({ ...options, tectonicWeight: 0.7 })
+    const data = world.elevation.data
+    let land = 0
+    for (let i = 0; i < data.length; i++) {
+      expect(data[i]).toBeGreaterThanOrEqual(0)
+      expect(data[i]).toBeLessThanOrEqual(1)
+      if (data[i] >= world.seaLevel) land++
+    }
+    expect(land / data.length).toBeCloseTo(0.3, 1)
+  })
+
+  it('rechaza tectonicWeight fuera de [0,1] o no finito', () => {
+    expect(() => generateTerrain({ ...options, tectonicWeight: -0.1 })).toThrow(RangeError)
+    expect(() => generateTerrain({ ...options, tectonicWeight: 1.5 })).toThrow(RangeError)
+    expect(() => generateTerrain({ ...options, tectonicWeight: Number.NaN })).toThrow(RangeError)
+  })
+
+  it('con tectonicWeight 0 y 1 el resultado es determinista', () => {
+    for (const tectonicWeight of [0, 1]) {
+      const a = generateTerrain({ ...options, tectonicWeight })
+      const b = generateTerrain({ ...options, tectonicWeight })
+      expect(a.elevation.data).toEqual(b.elevation.data)
+      expect(a.seaLevel).toBe(b.seaLevel)
+    }
   })
 })
