@@ -117,10 +117,10 @@ export function thermalErosion(
 
 // Erosión hidráulica: una gota rueda cuesta abajo, arranca sedimento y lo
 // deposita cuando pierde capacidad o sube. Ejemplo numérico con
-// CAPACITY_FACTOR = 1: si la altura baja de 0.50 a 0.48 (deltaH = -0.02),
-// la capacidad es 0.02 y, sin sedimento, erosiona 0.02 * 0.3 = 0.006; si
-// lleva sedimento 0.05 y la capacidad es 0.03, deposita
-// (0.05 - 0.03) * 0.3 = 0.006.
+// CAPACITY_FACTOR = 1: si la altura baja de 0.50 a 0.48 (ΔH = -0.02), la
+// capacidad es 0.02 * 1 * 1 * 1 = 0.02 y, sin sedimento, erosiona
+// min((0.02 - 0) * 0.3, 0.02) = 0.006; si lleva sedimento 0.05 y la capacidad
+// es 0.03, deposita (0.05 - 0.03) * 0.3 = 0.006.
 export function hydraulicErosion(
   grid: Grid,
   drops: number,

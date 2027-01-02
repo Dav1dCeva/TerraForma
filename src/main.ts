@@ -7,6 +7,7 @@ import type { TerrainOptions } from './world/terrain'
 import type { WorkerMessage } from './workers/messages'
 import { drawTerrain, drawPlates, drawBoundaries } from './render/map2d'
 import { buildPalette, WATER_STOPS, LAND_STOPS } from './render/palette'
+import { loadWasm } from './wasm/loader'
 
 const canvas = document.querySelector<HTMLCanvasElement>('#map')
 const input = document.querySelector<HTMLInputElement>('#seed')
@@ -20,10 +21,11 @@ const rainInput = document.querySelector<HTMLInputElement>('#rain')
 const viewSelect = document.querySelector<HTMLSelectElement>('#view')
 const button = document.querySelector<HTMLButtonElement>('#generate')
 const stats = document.querySelector<HTMLParagraphElement>('#stats')
+const wasmStatus = document.querySelector<HTMLParagraphElement>('#wasm-status')
 const progress = document.querySelector<HTMLProgressElement>('#progress')
 if (
   !canvas || !input || !select || !octavesInput || !landInput || !platesInput ||
-  !tectonicInput || !erosionInput || !rainInput || !viewSelect || !button || !stats || !progress
+  !tectonicInput || !erosionInput || !rainInput || !viewSelect || !button || !stats || !wasmStatus || !progress
 ) {
   throw new Error('Falta un elemento en el HTML')
 }
@@ -191,4 +193,11 @@ viewSelect.addEventListener('change', () => {
 input.addEventListener('keydown', (e) => {
   if (e.key === 'Enter') generate()
 })
+void loadWasm()
+  .then((wasm) => {
+    wasmStatus.textContent = `WASM listo: 2 + 3 = ${wasm.add(2, 3)}`
+  })
+  .catch((error: unknown) => {
+    wasmStatus.textContent = `Error WASM: ${error instanceof Error ? error.message : String(error)}`
+  })
 generate()

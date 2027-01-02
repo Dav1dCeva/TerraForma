@@ -35,6 +35,13 @@ Y yo me llevo: demo en vivo, README con GIFs, experiencia real en Rust + WebAsse
 
 Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y siempre se mide la diferencia.
 
+## Comandos
+
+- `npm run dev`: levanta la web en modo desarrollo.
+- `npm test`: ejecuta las pruebas.
+- `npm run build`: compila TypeScript y empaqueta la web.
+- `npm run build:wasm`: compila Rust a WASM y genera `wasm/pkg`. Hay que ejecutarlo tras clonar el repositorio, porque `wasm/pkg` no se sube a git.
+
 ## Semana 1: Base y terreno (TypeScript, mapa plano)
 
 - [x] **0.1** Crear el proyecto (Vite + TypeScript) y mostrar un canvas.
@@ -58,7 +65,9 @@ Regla de oro: **primero TypeScript para entender, luego Rust para acelerar**, y 
 - [x] **2.5** Mezclar el relieve tectónico con fBm para que se vea natural.
 - [x] **2.6** Erosión térmica simple (los taludes muy empinados se desmoronan).
 - [x] **2.7** Erosión hidráulica por gotas en TypeScript.
-- [ ] **2.8** Mini-fase Rust: instalar Rust y `wasm-pack`, y llamar a un "hola mundo" WASM desde TypeScript.
+- [x] **2.8** Mini-fase Rust: instalar Rust y `cargo + wasm-bindgen-cli`, y llamar a un "hola mundo" WASM desde TypeScript.
+
+Nota: `wasm-pack` fue archivado en 2025; usamos `cargo` + `wasm-bindgen-cli`.
 - [ ] **2.9** Portar la erosión hidráulica a Rust/WASM.
 - [ ] **2.10** Comparar TypeScript contra Rust con mediciones reales y anotar los resultados en `docs/APRENDIZAJE.md`.
 
@@ -95,7 +104,8 @@ src/
   workers/   generator.worker.ts, messages.ts
   main.ts
   style.css
-rust/        (semana 2) código Rust que se compila a WASM
+wasm/        (semana 2) crate Rust que se compila a WASM; target/ y pkg/ no se suben
+scripts/     build-wasm.sh: compila Rust y genera el paquete WASM
 docs/
   APRENDIZAJE.md
 AGENTS.md

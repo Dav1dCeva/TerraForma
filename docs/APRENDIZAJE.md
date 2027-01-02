@@ -296,7 +296,7 @@ Simulamos gotas de lluvia que ruedan por el mapa, arrancan sedimento en las pend
 - **Erosión y depósito**:
   - Si `sedimento > capacidad` o la gota sube (`deltaH > 0`), deposita. Al subir suelta `min(deltaH, sedimento)`; por exceso de carga suelta `(sedimento - capacidad) × DEPOSIT_RATE`.
   - Si no, erosiona `min((capacidad - sedimento) × ERODE_RATE, -deltaH)`.
-- **Ejemplo numérico con las constantes finales** (`CAPACITY_FACTOR = 1`): si la altura baja de 0.50 a 0.48, `deltaH = -0.02`, la capacidad es `0.02 × 1 × 1 × 1 = 0.02` y, sin sedimento, erosiona `min(0.02 × 0.3, 0.02) = 0.006`. Si lleva sedimento 0.05 y la capacidad es 0.03, deposita `(0.05 - 0.03) × 0.3 = 0.006`.
+- **Ejemplo numérico con las constantes finales** (`CAPACITY_FACTOR = 1`): si la altura baja de 0.50 a 0.48 (`ΔH = -0.02`), la capacidad es `0.02 × 1 × 1 × 1 = 0.02` y, sin sedimento, erosiona `min((0.02 - 0) × 0.3, 0.02) = 0.006`. Si lleva sedimento 0.05 y la capacidad es 0.03, deposita `(0.05 - 0.03) × 0.3 = 0.006`.
 - **Inercia y dirección**: la dirección se mezcla con la anterior (`INERTIA = 0.05`) para que la gota no zigzaguee de golpe; si la pendiente es completamente plana, elige un ángulo aleatorio con el RNG con semilla.
 - **Pincel de erosión**: al erosionar no se resta todo de una sola celda, sino de un disco de radio `BRUSH_RADIUS = 3` repartido en forma de cono (peso `1 - distancia / radio`). Así se forman cauces suaves y no agujeros de una celda. Los pesos del disco se precalculan una vez y suman 1; cerca de los bordes se renormalizan solo los vecinos válidos para no crear ni destruir masa.
 - **Gotas que salen del mapa**: se descarta su sedimento; es la única pérdida de masa permitida por el algoritmo. Las que terminan dentro (por vida máxima o velocidad casi cero) depositan lo que llevan.
@@ -314,3 +314,38 @@ Simulamos gotas de lluvia que ruedan por el mapa, arrancan sedimento en las pend
 - Medición con la configuración "David" (1024x512, 100 000 gotas): 751.74 ms en la prueba de Node/Vitest; cambio medio absoluto 0.002725, máximo 0.347157 y 70.67 % de celdas cambian más de 0.001. El resultado final mantiene 35.00 % de tierra, sin NaN ni valores fuera de [0,1], con `seaLevel = 0.6615642`.
 - Seguridad de la tarea anterior: con `rainDrops = 0` los checksums son los mismos de la 2.6 (`elev=ababe73d`, `sea=0.6661362`, `ids=fb9baa25`, `btypes=e08da5a5`, `bstr=bd30b907`, `tect=1e5c3b32`).
 - En la web: subir "Gotas (miles)" a 100 o 300 y regenerar; se ven valles más marcados sin que la página se congele (la generación corre en el worker).
+
+## Tarea 2.8: Rust y WebAssembly (2027-01-02)
+
+### Qué hicimos
+Instalamos Rust con el target `wasm32-unknown-unknown`, creamos un crate mínimo en `wasm/` con tres funciones (`add`, `sum_f32` y `scale_in_place`), lo compilamos a WebAssembly y lo llamamos desde TypeScript. La página muestra en `#wasm-status` el texto “WASM listo: 2 + 3 = 5” sin bloquear la generación del mundo.
+
+### Conceptos nuevos
+- **¿Qué es WebAssembly (WASM)?** Es un formato binario que el navegador puede ejecutar casi a velocidad nativa. Imagina que Rust escribe un manual de instrucciones en un idioma que el navegador entiende; no reemplaza a JavaScript, sino que se usa como una caja de herramientas pesada que JavaScript llama cuando conviene.
+- **rustup**: es el instalador y administrador de cadenas de herramientas de Rust. Sirve para instalar versiones de Rust y agregar targets (por ejemplo, compilar para el navegador).
+- **target `wasm32-unknown-unknown`**: es el “destino” de compilación. Con `rustup target add wasm32-unknown-unknown` se descarga la biblioteca estándar de Rust ya compilada para WASM de 32 bits.
+- **cargo**: es el gestor de proyectos y dependencias de Rust. Compila el crate con `cargo build --release --target wasm32-unknown-unknown`.
+- **wasm-bindgen (crate y CLI)**: el crate `wasm-bindgen` añade los atributos `#[wasm_bindgen]` y guarda metadatos en el `.wasm`; el comando `wasm-bindgen` lee ese archivo y genera el pegamento de JavaScript (`terraforma_wasm.js`), las declaraciones de tipos (`.d.ts`) y el `.wasm` final. Las dos versiones deben coincidir exactamente (aquí `0.2.132`) porque el formato de esos metadatos cambia entre versiones. `wasm-pack` fue archivado en 2025, por eso usamos `cargo` + `wasm-bindgen-cli`.
+- **Por qué cruzar entre JavaScript y WASM cuesta**: JavaScript y WASM tienen memorias separadas. Una `Float32Array` de JavaScript no está directamente en la memoria de WASM: `wasm-bindgen` reserva espacio, copia los datos, llama a Rust y, si el arreglo es mutable, copia el resultado de vuelta al mismo arreglo de JavaScript. Como una mudanza entre dos casas: si llevas una caja pequeña el viaje se nota; si llevas un camión lleno y haces mucho trabajo dentro de WASM, el costo de cruzar se reparte y vale la pena. Por eso conviene que cada llamada pesada procese muchos datos de una vez.
+- **Ejemplo pequeño**: `add(2, 3)` cruza dos enteros y devuelve 5. `sum_f32([1, 2, 3, 4])` copia cuatro floats a la memoria de WASM, suma 10 y devuelve el número. `scale_in_place([1, 2, 3], 2)` copia el arreglo, multiplica dentro de Rust y copia el resultado de vuelta sobre el **mismo** `Float32Array`, que queda `[2, 4, 6]`.
+- **Por qué primero TypeScript y luego Rust**: primero escribimos el algoritmo en TypeScript para entenderlo, depurarlo y tener un resultado de referencia fácil de leer; después lo portamos a Rust para acelerar y comparamos con una medición real. Así, si Rust da otro resultado, sabemos que el error está en la traducción y no en la idea del algoritmo.
+
+### Decisiones y detalles
+- Esta PC ya tenía Rust del sistema (`rustc`/`cargo` 1.100.1), pero no tenía `rustup` ni el target `wasm32-unknown-unknown`. Instalamos `rustup` sin `sudo`; como `CARGO_HOME` ya estaba configurado en `~/.local/share/cargo`, las herramientas quedaron ahí y no en `~/.cargo`. Versiones finales: `rustc 1.101.0`, `cargo 1.101.0`, `rustup 1.29.4`.
+- Se instaló `wasm-bindgen-cli` exactamente en la versión `0.2.132`, la misma que quedó en `wasm/Cargo.lock` para el crate `wasm-bindgen`.
+- `wasm/Cargo.toml` usa `edition = "2021"`, `crate-type = ["cdylib"]` y en release `opt-level = 3` con `lto = true`. El `.wasm` generado pesa **20 487 bytes**.
+- `scripts/build-wasm.sh` compila el crate y llama a `wasm-bindgen --target web --out-dir wasm/pkg`; se ejecuta con `npm run build:wasm`. `wasm/target` y `wasm/pkg` están en `.gitignore`, así que hay que ejecutar `npm run build:wasm` tras clonar.
+- `src/wasm/loader.ts` importa el módulo generado y expone `loadWasm()`, que cachea la promesa de `init()` y devuelve las funciones con nombres camelCase: `add`, `sumF32` y `scaleInPlace`.
+- `main.ts` llama a `loadWasm()` sin `await` antes de `generate()`: el mundo empieza a generarse de inmediato y el estado WASM se actualiza cuando la promesa termina. Si falla, el error se muestra en `#wasm-status`.
+- Para la prueba en Node se añadió `@types/node` y se incluyó `"node"` en `types` de `tsconfig.json`. La prueba usa `initSync({ module: readFileSync(...) })` con la firma del `.d.ts` generado y `describe.skipIf` para saltarse si `wasm/pkg` no existe.
+
+### Errores o problemas encontrados
+- El instalador de `rustup` avisó que ya existía Rust del sistema y, por el `CARGO_HOME` personalizado, el entorno quedó en `~/.local/share/cargo/env` en vez de `~/.cargo/env`; se cargó esa ruta real.
+- `sum_f32` con un arreglo vacío devolvía `-0` usando `.sum()`; se cambió a un bucle con acumulador `0.0` para devolver `0`.
+- `tsc` no encontraba los tipos de `node:fs`, `node:path` ni `Buffer`; se instaló `@types/node` como dependencia de desarrollo y se agregó `"node"` a `types`.
+
+### Cómo probar que funciona
+- `npm run build:wasm` genera `terraforma_wasm.js`, `terraforma_wasm.d.ts`, `terraforma_wasm_bg.wasm` y `terraforma_wasm_bg.wasm.d.ts` en `wasm/pkg`.
+- `npm test`: 85 pruebas pasando (82 anteriores + 3 de WASM: `add`, `sum_f32` y `scale_in_place`). Si `wasm/pkg` no existe, las 3 se saltan.
+- `npx tsc --noEmit` y `npm run build` terminan sin errores.
+- En la web, `#wasm-status` muestra “WASM listo: 2 + 3 = 5” y la consola no muestra errores; el mundo se sigue generando igual que antes.
